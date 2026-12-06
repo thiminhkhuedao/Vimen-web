@@ -46,6 +46,7 @@ interface BankRow {
   iban: string | null;
   bic: string | null;
   bank_account_holder: string | null;
+  show_iban_on_documents?: boolean | null;
 }
 
 const INVOICE_SELECT = `
@@ -168,7 +169,7 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    const { invoiceId, reminder = false, includeIban = true, includeStripeLink = true } = await req.json();
+    const { invoiceId, reminder = false, includeIban: includeIbanRequested, includeStripeLink = true } = await req.json();
 
     if (!invoiceId) {
       return new Response(JSON.stringify({ error: "invoiceId requis" }), { status: 400, headers: CORS });
@@ -224,7 +225,7 @@ Deno.serve(async (req) => {
     // Les coordonnées bancaires sont CHIFFRÉES dans la table profiles
     const { data: bank, error: bankErr } = await dbClient
       .from("profiles_decrypted")
-      .select("bank_name, sort_code, account_number, iban, bic, bank_account_holder")
+      .select("bank_name, sort_code, account_number, iban, bic, bank_account_holder, show_iban_on_documents")
       .eq("id", invoice.profile_id)
       .maybeSingle<BankRow>();
     if (bankErr) {
@@ -273,6 +274,14 @@ Deno.serve(async (req) => {
     const invoiceNumber     = esc(rawInvoiceNumber);
     const invoiceNotes      = profile?.invoice_notes ? esc(profile.invoice_notes) : null;
     const paymentUrl        = includeStripeLink ? safeUrl(invoice.stripe_payment_link_url) : null;
+
+    // Afficher l'IBAN ? Si l'appelant le précise (fenêtre d'envoi du site, mobile), on suit sa
+    // demande. Sinon — notamment les rappels automatiques du cron, où personne n'est là pour
+    // décider — on suit le réglage du profil « afficher l'IBAN sur mes documents » (affiché
+    // par défaut tant qu'il n'a pas été coupé).
+    const includeIban = typeof includeIbanRequested === "boolean"
+      ? includeIbanRequested
+      : bank?.show_iban_on_documents !== false;
 
     const bankName          = includeIban && profile?.bank_name ? esc(profile.bank_name) : null;
     const sortCode          = includeIban && profile?.sort_code ? esc(profile.sort_code) : null;
