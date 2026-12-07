@@ -10,6 +10,7 @@ interface InvoiceProfile {
   plan: string | null;
   reminder_frequency_days: number | null;
   reminder_max_count: number | null;
+  notif_overdue_reminder: boolean | null;
 }
 
 interface InvoiceRow {
@@ -18,6 +19,7 @@ interface InvoiceRow {
   status: string;
   reminder_count: number;
   last_reminder_sent_at: string | null;
+  due_date: string | null;
   client_email_present: boolean; 
   profile: InvoiceProfile | null;
 }
@@ -33,9 +35,9 @@ Deno.serve(async (req) => {
   const { data: invoices, error } = await admin
     .from("invoices")
     .select(`
-      id, invoice_number, status, reminder_count, last_reminder_sent_at,
+      id, invoice_number, status, due_date, reminder_count, last_reminder_sent_at,
       client:clients ( email ),
-      profile:profiles ( plan, reminder_frequency_days, reminder_max_count )
+      profile:profiles ( plan, reminder_frequency_days, reminder_max_count, notif_overdue_reminder )
     `)
     .eq("status", "unpaid")
     .lt("reminder_count", 999) 
@@ -47,11 +49,22 @@ Deno.serve(async (req) => {
 
   let sentCount = 0;
   const errors: string[] = [];
+  // Pourquoi une facture n'a pas été relancée (visible dans la réponse de la fonction)
+  const skipped = { optedOut: 0, noDueDate: 0, notOverdue: 0 };
+  const today = new Date().toISOString().slice(0, 10); // AAAA-MM-JJ
 
   for (const invoice of invoices ?? []) {
     const profile = invoice.profile;
     if (!profile) continue;
     if (!invoice.client?.email) continue;
+
+    // Réglage « Rappels de factures impayées » : coupé = aucune relance automatique
+    if (profile.notif_overdue_reminder === false) { skipped.optedOut++; continue; }
+
+    // On ne relance que les factures EN RETARD : l'échéance doit exister et être dépassée.
+    // Sans date d'échéance on ne peut pas savoir : par prudence, aucun email n'est envoyé.
+    if (!invoice.due_date) { skipped.noDueDate++; continue; }
+    if (invoice.due_date >= today) { skipped.notOverdue++; continue; }
 
     // TEMPORAIREMENT DÉSACTIVÉ — plus de distinction Free/Pro tant que
     // l'abonnement Pro est inatteignable (pas de Stripe/SIRET actif).
@@ -93,7 +106,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  return new Response(JSON.stringify({ sent: sentCount, errors }), {
+  return new Response(JSON.stringify({ sent: sentCount, skipped, errors }), {
     headers: { "Content-Type": "application/json" },
   });
 });
