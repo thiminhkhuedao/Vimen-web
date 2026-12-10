@@ -55,7 +55,7 @@ const STYLE = `font-family:system-ui,-apple-system,'Segoe UI',sans-serif;backgro
 
 for (const { route, file } of PAGES) {
   const CONTENT = loadContent(file);
-  const body = `<main data-prerender style="${STYLE}"><div style="max-width:760px;margin:0 auto">
+  const body = `<main style="${STYLE}"><div style="max-width:760px;margin:0 auto">
 <p><a href="/" style="color:#FFB27A">Vimen</a></p>
 ${section(CONTENT.en, "en")}
 <hr style="border:0;border-top:1px solid #4a3128;margin:40px 0">
