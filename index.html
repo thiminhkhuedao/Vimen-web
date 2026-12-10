@@ -56,9 +56,33 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <style>
+    /* Texte statique pour les robots : invisible pendant 1,5 s. Sur un chargement normal, React l'a déjà remplacé
+       et il ne s'affiche jamais (plus d'éclair). Il reste dans la page : les robots le lisent, et il apparaît si JavaScript ne démarre pas. */
+    main[data-prerender]{opacity:0;animation:vimen-prerender-in .2s ease 1.5s forwards}
+    @keyframes vimen-prerender-in{to{opacity:1}}
+  </style>
 </head>
 <body>
-<div id="root"></div>
+<div id="root">
+  <!-- Contenu lisible SANS JavaScript (robots de Google, aperçus de liens). React le remplace dès que l'application se charge. -->
+  <main data-prerender style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#1B0E09;color:#F5EDE6;min-height:100vh;padding:48px 24px;line-height:1.6">
+    <div style="max-width:720px;margin:0 auto">
+      <h1 style="font-size:34px;margin:0 0 14px;color:#fff">Vimen</h1>
+      <p>Vimen is a free app for independent service professionals (electricians, hairdressers, photographers, architects, trainers and more). It lets them send quotes and invoices, take online bookings through a public booking page, and manage their clients. Available on the web at vimen.app and as a mobile app.</p>
+      <p>Vimen est une application gratuite pour les professionnels indépendants (électriciens, coiffeurs, photographes, architectes, formateurs et autres). Elle permet d'envoyer des devis et des factures, de recevoir des réservations en ligne grâce à une page de réservation publique et de gérer ses clients. Disponible sur le web (vimen.app) et en application mobile.</p>
+      <h2 style="font-size:20px;margin:28px 0 8px;color:#fff">Sign in with Google / Connexion avec Google</h2>
+      <p>You can create a Vimen account with Google. Vimen only receives your name and email address (the "openid", "email" and "profile" scopes) to create and secure your account. Vimen never accesses your Gmail, contacts, calendar or Drive, does not sell this data and does not use it to train AI models or to generate images.</p>
+      <p>Vous pouvez créer un compte Vimen avec Google. Vimen reçoit uniquement votre nom et votre adresse e-mail pour créer et sécuriser votre compte. Vimen n'accède ni à votre Gmail, ni à vos contacts, ni à votre agenda, ni à votre Drive, ne vend pas ces données et ne les utilise ni pour entraîner des modèles d'IA ni pour générer des images.</p>
+      <nav style="margin-top:28px;display:flex;gap:18px;flex-wrap:wrap">
+        <a href="/privacy" style="color:#FFB27A">Privacy Policy / Politique de confidentialité</a>
+        <a href="/terms" style="color:#FFB27A">Terms of Service / Conditions d'utilisation</a>
+        <a href="/mentions-legales" style="color:#FFB27A">Legal notice / Mentions légales</a>
+        <a href="mailto:contact@vimen.app" style="color:#FFB27A">contact@vimen.app</a>
+      </nav>
+    </div>
+  </main>
+</div>
 <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
