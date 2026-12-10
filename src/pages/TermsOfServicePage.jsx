@@ -1,5 +1,8 @@
 // src/pages/TermsOfServicePage.jsx
-
+//
+// Contenu basé sur terms-of-service-fr.md / terms-of-service-en.md — les
+// placeholders [À COMPLÉTER] / [TO COMPLETE] DOIVENT être remplis avant
+// mise en ligne (nom de l'éditeur, adresse, etc. — voir src/lib/legal.js)
 
 import { T } from "../styles/publicTokens.js";
 import { useTranslation } from "../i18n/index.js";
@@ -21,7 +24,7 @@ const CONTENT = {
     updated: `Dernière mise à jour : ${L.fr.updated}`,
     intro: `Les présentes CGU régissent l'accès et l'utilisation de l'application web et mobile Vimen (« le Service »), éditée par ${L.fr.editorFull}.
 
-En créant un compte ou en utilisant le Service, tu acceptes d'être lié par ces CGU. Si tu n'es pas d'accord, n'utilise pas le Service.`,
+En créant un compte ou en utilisant le Service, vous acceptez d'être lié par ces CGU. Si vous n'êtes pas d'accord, n'utilisez pas le Service.`,
     sections: [
       {
         h: "1. Description du Service",
@@ -29,7 +32,7 @@ En créant un compte ou en utilisant le Service, tu acceptes d'être lié par ce
       },
       {
         h: "2. Création de compte",
-        b: `Tu dois avoir au moins 18 ans et la capacité juridique de contracter. Tu es responsable de l'exactitude des informations fournies et de la confidentialité de tes identifiants. Un compte est personnel et ne doit pas être partagé. Nous nous réservons le droit de suspendre ou résilier un compte en cas de violation de ces CGU.`,
+        b: `Vous devez avoir au moins 18 ans et la capacité juridique de contracter. Vous êtes responsable de l'exactitude des informations fournies et de la confidentialité de vos identifiants. Un compte est personnel et ne doit pas être partagé. Nous nous réservons le droit de suspendre ou résilier un compte en cas de violation de ces CGU.`,
       },
       {
         h: "3. Abonnement et facturation",
@@ -37,19 +40,19 @@ En créant un compte ou en utilisant le Service, tu acceptes d'être lié par ce
       },
       {
         h: "4. Paiements et versements",
-        b: `Actuellement, les paiements de tes clients se font par virement bancaire direct en utilisant l'IBAN que tu affiches sur tes devis et factures — Vimen n'intervient à aucun moment dans ce paiement et ne détient jamais tes fonds. Le paiement en ligne par carte bancaire, via Stripe, notre futur prestataire de paiement, arrivera prochainement ; les présentes CGU seront mises à jour en conséquence à ce moment-là. Tu es seul responsable de déclarer et payer les impôts et cotisations applicables à tes revenus.`,
+        b: `Actuellement, les paiements de vos clients se font par virement bancaire direct en utilisant l'IBAN que vous affichez sur vos devis et factures — Vimen n'intervient à aucun moment dans ce paiement et ne détient jamais vos fonds. Le paiement en ligne par carte bancaire, via Stripe, notre futur prestataire de paiement, arrivera prochainement ; les présentes CGU seront mises à jour en conséquence à ce moment-là. Vous êtes seul responsable de déclarer et payer les impôts et cotisations applicables à vos revenus.`,
       },
       {
-        h: "5. Ta responsabilité concernant les données de tes clients",
-        b: `Quand tu enregistres des informations sur tes propres clients dans Vimen, tu agis en tant que responsable de traitement au sens du RGPD pour ces données : base légale, information de tes clients, réponse à leurs demandes de droits. Vimen agit comme sous-traitant technique pour l'hébergement, voir notre Politique de confidentialité.`,
+        h: "5. Votre responsabilité concernant les données de vos clients",
+        b: `Quand vous enregistrez des informations sur vos propres clients dans Vimen, vous agissez en tant que responsable de traitement au sens du RGPD pour ces données : base légale, information de vos clients, réponse à leurs demandes de droits. Vimen agit comme sous-traitant technique pour l'hébergement, voir notre Politique de confidentialité.`,
       },
       {
         h: "6. Page de réservation publique et devis",
-        b: `Tu es responsable de l'exactitude des informations affichées sur ta page publique. Les devis signés électroniquement par un Client final constituent un accord entre toi et ce client — Vimen n'est pas partie à cet accord et n'en garantit ni l'exécution ni le contenu.`,
+        b: `Vous êtes responsable de l'exactitude des informations affichées sur votre page publique. Les devis signés électroniquement par un Client final constituent un accord entre vous et ce client — Vimen n'est pas partie à cet accord et n'en garantit ni l'exécution ni le contenu.`,
       },
       {
         h: "7. Avis",
-        b: `Les avis doivent refléter une expérience réelle — faux avis interdits, y compris sur ton propre profil. Nous pouvons retirer un avis frauduleux, diffamatoire ou contraire à ces CGU. Tu peux masquer un avis te concernant, mais pas en modifier le contenu ni le statut de vérification.`,
+        b: `Les avis doivent refléter une expérience réelle — faux avis interdits, y compris sur votre propre profil. Nous pouvons retirer un avis frauduleux, diffamatoire ou contraire à ces CGU. Vous pouvez masquer un avis vous concernant, mais pas en modifier le contenu ni le statut de vérification.`,
       },
       {
         h: "8. Marketplace",
@@ -65,7 +68,7 @@ En créant un compte ou en utilisant le Service, tu acceptes d'être lié par ce
       },
       {
         h: "11. Propriété intellectuelle",
-        b: `Le Service, sa marque, son design et son code appartiennent à Vimen. Tu conserves la propriété de ton propre contenu (photos, descriptions, annonces) mais nous accordes une licence non-exclusive pour l'afficher dans le cadre du Service.`,
+        b: `Le Service, sa marque, son design et son code appartiennent à Vimen. Vous conservez la propriété de votre propre contenu (photos, descriptions, annonces) mais vous nous accordez une licence non-exclusive pour l'afficher dans le cadre du Service.`,
       },
       {
         h: "12. Disponibilité du Service",
@@ -77,11 +80,11 @@ En créant un compte ou en utilisant le Service, tu acceptes d'être lié par ce
       },
       {
         h: "14. Résiliation",
-        b: `Tu peux supprimer ton compte à tout moment. Nous pouvons suspendre ou résilier ton accès en cas de violation de ces CGU ou d'inactivité prolongée (${L.fr.inactivity}), avec notification préalable sauf urgence (fraude, sécurité). Les dispositions sur la propriété intellectuelle, la responsabilité et le droit applicable survivent à la résiliation.`,
+        b: `Vous pouvez supprimer votre compte à tout moment depuis Paramètres → Confidentialité & Sécurité. Nous pouvons suspendre ou résilier votre accès en cas de violation de ces CGU ou d'inactivité prolongée (${L.fr.inactivity}), avec notification préalable sauf urgence (fraude, sécurité). Les dispositions sur la propriété intellectuelle, la responsabilité et le droit applicable survivent à la résiliation.`,
       },
       {
         h: "15. Modifications des CGU",
-        b: `Nous pouvons modifier ces CGU. En cas de changement substantiel, nous t'en informerons avant leur entrée en vigueur. La poursuite de l'utilisation vaut acceptation des nouvelles CGU.`,
+        b: `Nous pouvons modifier ces CGU. En cas de changement substantiel, nous vous en informerons avant leur entrée en vigueur. La poursuite de l'utilisation vaut acceptation des nouvelles CGU.`,
       },
       {
         h: "16. Droit applicable et juridiction",
@@ -154,7 +157,7 @@ By creating an account or using the Service, you agree to be bound by these Term
       },
       {
         h: "14. Termination",
-        b: `You may delete your account anytime. We may suspend or terminate access for violating these Terms or prolonged inactivity (${L.en.inactivity}), with prior notice except in urgent cases (fraud, security). Provisions on IP, liability, and governing law survive termination.`,
+        b: `You may delete your account anytime from Settings → Privacy & Security. We may suspend or terminate access for violating these Terms or prolonged inactivity (${L.en.inactivity}), with prior notice except in urgent cases (fraud, security). Provisions on IP, liability, and governing law survive termination.`,
       },
       {
         h: "15. Changes to these Terms",

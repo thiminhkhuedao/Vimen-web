@@ -1,4 +1,8 @@
 // src/pages/PrivacyPolicyPage.jsx
+//
+// Contenu basé sur privacy-policy-fr.md / privacy-policy-en.md — les
+// placeholders [À COMPLÉTER] / [TO COMPLETE] DOIVENT être remplis avant
+// mise en ligne (nom de l'éditeur, adresse, email RGPD, etc. — voir src/lib/legal.js)
 
 import { T } from "../styles/publicTokens.js";
 import { useTranslation } from "../i18n/index.js";
@@ -18,9 +22,9 @@ const CONTENT = {
   fr: {
     title: "Politique de confidentialité",
     updated: `Dernière mise à jour : ${L.fr.updated}`,
-    intro: `Cette politique s'applique à l'application web Vimen et à l'application mobile Vimen (iOS/Android), ci-après « le Service ». Elle décrit quelles données nous collectons, pourquoi, avec qui elles sont partagées, et quels droits tu as sur elles.
+    intro: `Cette politique s'applique à l'application web Vimen et à l'application mobile Vimen (iOS/Android), ci-après « le Service ». Elle décrit quelles données nous collectons, pourquoi, avec qui elles sont partagées, et quels droits vous avez sur elles.
 
-Le responsable de traitement est ${L.fr.editorFull}. Pour toute question, contacte-nous à ${L.fr.privacyEmail}.`,
+Le responsable de traitement est ${L.fr.editorFull}. Pour toute question, contactez-nous à ${L.fr.privacyEmail}.`,
     sections: [
       {
         h: "1. À qui s'applique cette politique",
@@ -30,9 +34,9 @@ Le responsable de traitement est ${L.fr.editorFull}. Pour toute question, contac
         h: "2. Données que nous collectons",
         b: `Compte (via Clerk) : nom, email, mot de passe (jamais stocké par nous, géré par Clerk), infos Google si connexion Google.
 
-Profil professionnel : nom, métier, bio, tarif horaire, email et téléphone pro, photo, coordonnées bancaires (IBAN, BIC, titulaire, banque) pour les versements, identifiants Stripe, préférences de notification, devise, lien de réservation, jeton de notification push.
+Profil professionnel : nom, métier, bio, tarif horaire, email et téléphone pro, photo, coordonnées bancaires (IBAN, BIC, titulaire, banque) pour recevoir vos paiements par virement, identifiants Stripe (uniquement si vous connectez un compte, fonctionnalité à venir), préférences de notification, devise, lien de réservation, jeton de notification push.
 
-Données de tes clients : nom, email, téléphone, adresse, notes que tu saisis toi-même — tu es responsable de traitement pour ces données.
+Données de vos clients : nom, email, téléphone, adresse, notes que vous saisissez vous-même — vous êtes responsable de traitement pour ces données.
 
 Réservations et devis publics : nom, email, téléphone, date/créneau, signature électronique du Client final.
 
@@ -42,11 +46,11 @@ Données techniques : adresse IP (limitation de requêtes), navigation standard.
       },
       {
         h: "3. Pourquoi nous traitons ces données",
-        b: `Exécution du contrat (gérer ton compte, traiter les paiements, permettre les réservations), intérêt légitime (sécurité, prévention des abus, réponse à tes messages), consentement (notifications push), obligation légale (comptabilité).`,
+        b: `Exécution du contrat (gérer votre compte, traiter les paiements, permettre les réservations), intérêt légitime (sécurité, prévention des abus, réponse à vos messages), consentement (notifications push), obligation légale (comptabilité).`,
       },
       {
         h: "4. Avec qui nous partageons ces données",
-        b: `Clerk (authentification), Supabase (hébergement de la base de données), Vercel (hébergement du site), Stripe (paiements et versements), Resend (envoi d'emails), Cloudflare (protection anti-robots des formulaires), Google (connexion, si utilisée). Nous ne vendons aucune donnée.
+        b: `Clerk (authentification), Supabase (hébergement de la base de données), Vercel (hébergement du site), Stripe (paiement en ligne par carte, fonctionnalité à venir), Resend (envoi d'emails), Cloudflare (protection anti-robots des formulaires), Google (connexion, si utilisée). Nous ne vendons aucune donnée.
 
 Certains de ces prestataires sont basés aux États-Unis ; ces transferts sont encadrés par ${L.fr.transfers}.`,
       },
@@ -59,8 +63,8 @@ Certains de ces prestataires sont basés aux États-Unis ; ces transferts sont e
         b: `Chiffrement en transit (HTTPS), contrôle d'accès strict en base (chaque Pro n'accède qu'à ses propres données), limitation du nombre de requêtes, mots de passe jamais stockés par nos soins.`,
       },
       {
-        h: "7. Tes droits",
-        b: `Accès, rectification, effacement, portabilité, opposition, retrait du consentement. Contacte ${L.fr.privacyEmail} pour les exercer. Tu peux aussi saisir la CNIL (www.cnil.fr).`,
+        h: "7. Vos droits",
+        b: `Accès, rectification, effacement, portabilité, opposition, retrait du consentement. Vous pouvez utiliser les boutons « Exporter mes données » et « Supprimer mon compte » dans Paramètres → Confidentialité & Sécurité, ou contacter ${L.fr.privacyEmail}. Vous pouvez aussi saisir la CNIL (www.cnil.fr).`,
       },
       {
         h: "8. Cookies",
@@ -68,7 +72,7 @@ Certains de ces prestataires sont basés aux États-Unis ; ces transferts sont e
       },
       {
         h: "9. Application mobile",
-        b: `L'app demande l'autorisation d'envoyer des notifications push. Elle peut aussi demander l'accès à l'appareil photo et à ta photothèque, uniquement si tu choisis d'ajouter une photo (par exemple ta photo de profil ou l'image d'un service). Tu peux refuser ou modifier ces autorisations à tout moment dans les réglages de ton appareil ; les fonctions concernées restent facultatives.`,
+        b: `L'app demande l'autorisation d'envoyer des notifications push. Elle peut aussi demander l'accès à l'appareil photo et à votre photothèque, uniquement si vous choisissez d'ajouter une photo (par exemple votre photo de profil ou l'image d'un service). Vous pouvez refuser ou modifier ces autorisations à tout moment dans les réglages de votre appareil ; les fonctions concernées restent facultatives.`,
       },
       {
         h: "10. Mineurs",
@@ -76,7 +80,7 @@ Certains de ces prestataires sont basés aux États-Unis ; ces transferts sont e
       },
       {
         h: "11. Modifications",
-        b: `Nous pouvons mettre à jour cette politique. En cas de changement substantiel, nous t'en informerons avant son entrée en vigueur.`,
+        b: `Nous pouvons mettre à jour cette politique. En cas de changement substantiel, nous vous en informerons avant son entrée en vigueur.`,
       },
       {
         h: "12. Contact",
@@ -99,7 +103,7 @@ The data controller is ${L.en.editorFull}. For any question, contact us at ${L.e
         h: "2. Data we collect",
         b: `Account (via Clerk): name, email, password (never stored by us, managed by Clerk), Google info if signing in with Google.
 
-Professional profile: name, trade, bio, hourly rate, professional email and phone, photo, bank details (IBAN, BIC, account holder, bank name) for payouts, Stripe identifiers, notification preferences, currency, booking link, push notification token.
+Professional profile: name, trade, bio, hourly rate, professional email and phone, photo, bank details (IBAN, BIC, account holder, bank name) to receive your payments by bank transfer, Stripe identifiers (only if you connect an account, upcoming feature), notification preferences, currency, booking link, push notification token.
 
 Your clients' data: name, email, phone, address, notes you enter yourself — you are the data controller for this data.
 
@@ -115,7 +119,7 @@ Technical data: IP address (rate limiting), standard browsing data.`,
       },
       {
         h: "4. Who we share this data with",
-        b: `Clerk (authentication), Supabase (database hosting), Vercel (website hosting), Stripe (payments and payouts), Resend (email delivery), Cloudflare (bot protection on forms), Google (sign-in, if used). We do not sell any data.
+        b: `Clerk (authentication), Supabase (database hosting), Vercel (website hosting), Stripe (online card payments, upcoming feature), Resend (email delivery), Cloudflare (bot protection on forms), Google (sign-in, if used). We do not sell any data.
 
 Some of these providers are based in the United States; these transfers are governed by ${L.en.transfers}.`,
       },
@@ -129,7 +133,7 @@ Some of these providers are based in the United States; these transfers are gove
       },
       {
         h: "7. Your rights",
-        b: `Access, rectification, erasure, portability, objection, withdrawal of consent. Contact ${L.en.privacyEmail} to exercise these. You may also file a complaint with your local data protection authority (in France, the CNIL — www.cnil.fr).`,
+        b: `Access, rectification, erasure, portability, objection, withdrawal of consent. Use the "Export my data" and "Delete my account" buttons in Settings → Privacy & Security, or contact ${L.en.privacyEmail}. You may also file a complaint with your local data protection authority (in France, the CNIL — www.cnil.fr).`,
       },
       {
         h: "8. Cookies",

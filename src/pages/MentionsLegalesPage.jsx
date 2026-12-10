@@ -1,4 +1,8 @@
 // src/pages/MentionsLegalesPage.jsx
+//
+// ⚠️ Contenu placeholder pour la phase de développement — [À COMPLÉTER] /
+// [TO COMPLETE] DOIVENT être remplis (dans src/lib/legal.js) avant mise en ligne réelle.
+// Même convention de placeholders que PrivacyPolicyPage / TermsOfServicePage.
 
 import { T } from "../styles/publicTokens.js";
 import { useTranslation } from "../i18n/index.js";
@@ -39,7 +43,7 @@ Hébergement de la base de données : Supabase Inc. — 970 Toa Payoh North #07-
       },
       {
         h: "4. Contact",
-        b: `Pour toute question relative au site ou à tes données personnelles : ${L.fr.email}`,
+        b: `Pour toute question relative au site ou à vos données personnelles : ${L.fr.email}`,
       },
       {
         h: "5. Propriété intellectuelle",
@@ -47,7 +51,7 @@ Hébergement de la base de données : Supabase Inc. — 970 Toa Payoh North #07-
       },
       {
         h: "6. Données personnelles",
-        b: `Le traitement de tes données personnelles est décrit en détail dans notre Politique de confidentialité.`,
+        b: `Le traitement de vos données personnelles est décrit en détail dans notre Politique de confidentialité.`,
       },
       {
         h: "7. Cookies",
