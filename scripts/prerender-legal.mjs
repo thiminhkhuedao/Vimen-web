@@ -1,13 +1,4 @@
 // scripts/prerender-legal.mjs
-//
-// Après « vite build » : écrit une version STATIQUE (lisible sans JavaScript) des pages légales dans dist/.
-//   dist/privacy/index.html, dist/terms/index.html, dist/mentions-legales/index.html
-// Pourquoi : le site est une application React ; les robots de vérification de Google ne l'exécutent pas toujours
-// et voyaient une page vide (« contenu insuffisant »). Le texte vient des MÊMES fichiers que les pages React
-// (src/pages/*Page.jsx + src/lib/legal.js) : il n'y a rien à tenir à jour en double.
-// React remplace ce contenu dès que l'application se charge.
-//
-// Usage (package.json) :  "build": "vite build && node scripts/prerender-legal.mjs"
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -53,24 +44,38 @@ const section = (c, lang) => `
 
 const STYLE = `font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#1B0E09;color:#F5EDE6;min-height:100vh;padding:48px 24px;line-height:1.7`;
 
+// Zone « root » : le bloc statique de index.html (jusqu'à </main></div>) OU un <div id="root"></div> vide.
+// (Vite déplace le <script> de l'application dans <head> : on ne s'appuie donc pas sur ce qui suit </div>.)
+const ROOT_RE = /<div id="root">[\s\S]*?<\/main>\s*<\/div>|<div id="root">\s*<\/div>/;
+
+let failed = 0;
 for (const { route, file } of PAGES) {
-  const CONTENT = loadContent(file);
-  const body = `<main style="${STYLE}"><div style="max-width:760px;margin:0 auto">
+  try {
+    if (!ROOT_RE.test(template)) throw new Error('<div id="root"> introuvable dans dist/index.html');
+    const CONTENT = loadContent(file);
+    const body = `<main style="${STYLE}"><div style="max-width:760px;margin:0 auto">
 <p><a href="/" style="color:#FFB27A">Vimen</a></p>
 ${section(CONTENT.en, "en")}
 <hr style="border:0;border-top:1px solid #4a3128;margin:40px 0">
 ${section(CONTENT.fr, "fr")}
 </div></main>`;
 
-  let html = template
-    .replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<script)/, `<div id="root">${body}</div>\n`)
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(CONTENT.en.title)} — Vimen</title>`)
-    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="https://vimen.app/${route}" />`);
+    let html = template
+      .replace(ROOT_RE, () => `<div id="root">${body}</div>`)           // fonction : évite que « $ » soit interprété
+      .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(CONTENT.en.title)} — Vimen</title>`);
+    const canonical = `<link rel="canonical" href="https://vimen.app/${route}" />`;
+    html = /<link rel="canonical"[^>]*>/.test(html)
+      ? html.replace(/<link rel="canonical"[^>]*>/, () => canonical)
+      : html.replace("</head>", () => `  ${canonical}\n</head>`);
 
-  if (!html.includes(CONTENT.en.sections[0].h) && !html.includes(esc(CONTENT.en.sections[0].h))) {
-    throw new Error(`Le contenu n'a pas été injecté pour /${route} (structure de dist/index.html inattendue).`);
+    if (!html.includes(esc(CONTENT.en.sections[0].h))) throw new Error("le contenu n'a pas été injecté");
+    mkdirSync(join(DIST, route), { recursive: true });
+    writeFileSync(join(DIST, route, "index.html"), html);
+    console.log(`✓ dist/${route}/index.html  (${CONTENT.en.sections.length} articles × 2 langues)`);
+  } catch (err) {
+    failed++;
+    console.warn(`⚠ /${route} : page statique NON générée (${err.message}). Le site reste en ligne, mais cette page n'est pas lisible sans JavaScript.`);
   }
-  mkdirSync(join(DIST, route), { recursive: true });
-  writeFileSync(join(DIST, route, "index.html"), html);
-  console.log(`✓ dist/${route}/index.html  (${CONTENT.en.sections.length} articles × 2 langues)`);
 }
+
+if (failed) console.warn(`⚠ ${failed} page(s) statique(s) manquante(s) — voir les messages ci-dessus.`);
