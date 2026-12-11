@@ -12,7 +12,7 @@ import { APP_STORE_URL } from "../lib/links.js";
 const COPY = {
   en: {
     title: "Let clients book while your hands are busy.",
-    sub: "One link for bookings, quotes and invoices. Clients pick a time, and Vimen chases the unpaid invoices for you.",
+    sub: "Vimen is a free app for independent service professionals. One link for bookings, quotes and invoices: clients pick a time, and Vimen chases the unpaid invoices for you.",
     cta: "Start free",
     more: "See how it works",
     store: "Download on the App Store",
@@ -26,7 +26,7 @@ const COPY = {
   },
   fr: {
     title: "Laissez vos clients réserver pendant que vous travaillez.",
-    sub: "Un seul lien pour les réservations, les devis et les factures. Vos clients choisissent un créneau, Vimen relance les impayés.",
+    sub: "Vimen est une application gratuite pour les professionnels indépendants. Un seul lien pour les réservations, les devis et les factures : vos clients choisissent un créneau, Vimen relance les impayés.",
     cta: "Commencer gratuitement",
     more: "Voir comment ça marche",
     store: "Télécharger sur l'App Store",
