@@ -1,12 +1,5 @@
 // supabase/functions/get-public-quote/index.ts
-//
-// Appelée depuis PublicQuotePage.jsx (page publique, sans authentification)
-// quand un client ouvre le lien de son devis. Utilise la clé service_role
-// pour lire malgré le RLS, mais ne renvoie QUE les champs nécessaires à
-// l'affichage — jamais l'ID interne du pro, ses autres clients, etc.
-//
-// Appelée avec : { token }
-// Renvoie :      { quote } ou { error }
+
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkRateLimit } from "../_shared/rateLimit.ts";

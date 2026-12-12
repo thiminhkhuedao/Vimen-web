@@ -128,6 +128,22 @@ export default function BookingPage({ profile }) {
 
   useEffect(() => { load(); }, [load]);
 
+  async function markDepositReceived(id) {
+    const { data, error } = await supabase
+      .from("booking_requests")
+      .update({ deposit_paid: true, deposit_paid_at: new Date().toISOString() })
+      .eq("id", id)
+      .select()
+      .single();
+    if (error) {
+      console.error("[BookingPage] deposit update failed:", error);
+      toast.error(tf("booking.depositMarkFailedToast", "Impossible de mettre à jour l'acompte."));
+      return;
+    }
+    setBookings(prev => prev.map(b => b.id === id ? data : b));
+    toast.success(tf("booking.depositMarkedToast", "Acompte marqué comme reçu"));
+  }
+
   async function respond(id, status) {
     const { data, error } = await updateBookingStatus(id, status);
     if (error) {
@@ -169,8 +185,10 @@ export default function BookingPage({ profile }) {
           if (result?.emailSent === false) {
             // Réservation acceptée mais email non parti (clé Resend absente, domaine non validé...)
             toast.error(tf("booking.confirmationEmailNotSentToast", "Réservation acceptée, mais l'email de confirmation n'a pas pu être envoyé au client."));
-          } else if (result?.stripeNotConnected) {
-            toast.error(tf("booking.depositStripeNotConnected", "Un acompte est requis pour ce service, mais aucun compte Stripe n'est connecté — connecte-le dans Paramètres pour pouvoir l'encaisser."));
+          } else if (result?.bankTransferShown) {
+            toast.success(tf("booking.depositBankTransferSentToast", "Email envoyé au client avec les coordonnées bancaires pour régler l'acompte"));
+          } else if (result?.depositDue && !result?.depositLinkCreated) {
+            toast.error(tf("booking.depositNoPaymentMethodToast", "Un acompte est requis, mais le client n'a reçu aucun moyen de payer. Renseigne ton IBAN dans Paiements et autorise son affichage sur tes documents."));
           } else if (result?.depositLinkCreated) {
             toast.success(tf("booking.depositLinkSentToast", "Email de confirmation envoyé avec le lien de paiement de l'acompte"));
           } else {
@@ -373,7 +391,7 @@ export default function BookingPage({ profile }) {
                 {accepted.length > 0 && (
                   <div style={{ marginBottom: 24 }}>
                     <div style={{ ...titleStyle, color: T.green }}>{t("booking.accepted", { count: accepted.length })}</div>
-                    {accepted.map(b => <BookingCard key={b.id} b={b} t={t} />)}
+                    {accepted.map(b => <BookingCard key={b.id} b={b} t={t} tf={tf} onMarkDeposit={() => markDepositReceived(b.id)} />)}
                   </div>
                 )}
                 {declined.length > 0 && (
@@ -546,7 +564,7 @@ export default function BookingPage({ profile }) {
 
 const titleStyle = { fontSize: 15, fontWeight: 700, marginBottom: 10 };
 
-function BookingCard({ b, t, onAccept, onDecline }) {
+function BookingCard({ b, t, tf, onAccept, onDecline, onMarkDeposit }) {
   const isPending = b.status === "pending";
   return (
     <Card style={{ marginBottom: 10 }}>
@@ -578,6 +596,20 @@ function BookingCard({ b, t, onAccept, onDecline }) {
       {b.notes && (
         <div style={{ fontSize: 13, color: T.text, marginTop: 8, padding: "10px 14px", background: T.surface2, borderRadius: T.r.md }}>
           {b.notes}
+        </div>
+      )}
+      {b.status === "accepted" && Number(b.deposit_amount) > 0 && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 10, padding: "10px 14px", background: T.surface2, borderRadius: T.r.md }}>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: 0.5 }}>{tf("booking.depositLabel", "Acompte")}</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: b.deposit_paid ? T.green : T.brand }}>
+              {Number(b.deposit_amount).toFixed(2)} €
+              {b.deposit_paid && b.deposit_paid_at ? <span style={{ fontSize: 12, fontWeight: 500, color: T.muted }}> · {tf("booking.depositReceivedOn", "reçu le")} {fmtDate(b.deposit_paid_at)}</span> : null}
+            </div>
+          </div>
+          {b.deposit_paid
+            ? <Badge color="green">{tf("booking.depositReceived", "Reçu")}</Badge>
+            : <Btn size="sm" variant="success" onClick={onMarkDeposit}>{tf("booking.markDepositReceived", "Marquer comme reçu")}</Btn>}
         </div>
       )}
     </Card>

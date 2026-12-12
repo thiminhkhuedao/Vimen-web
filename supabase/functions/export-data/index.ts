@@ -1,12 +1,5 @@
 // supabase/functions/export-data/index.ts
 //
-// Droit d'accès / portabilité RGPD : rassemble TOUTES les données
-// personnelles liées à un profil en un seul objet JSON téléchargeable.
-//
-// SÉCURITÉ : le clerk_id est extrait du token de session Clerk vérifié
-// (header Authorization), jamais fourni par le client — sinon n'importe
-// qui pourrait télécharger les données de n'importe quel autre compte.
-//
 // Déploiement :
 //   supabase functions deploy export-data
 

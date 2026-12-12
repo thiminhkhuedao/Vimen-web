@@ -2,8 +2,7 @@
  * Supabase Edge Function: send-booking-confirmation
  *
  * Deploy:   supabase functions deploy send-booking-confirmation
- * Secrets:  STRIPE_SECRET_KEY, RESEND_API_KEY, APP_URL, CLERK_SECRET_KEY
- */
+**/
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { verifyToken } from "https://esm.sh/@clerk/backend@1";
@@ -26,8 +25,6 @@ const esc = (s: unknown): string =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!)
   );
 
-// Nom d'expéditeur sûr pour l'en-tête From (pas de chevrons, guillemets
-// ni retours à la ligne qui permettraient d'injecter un autre destinataire).
 const safeFromName = (s: unknown): string =>
   String(s ?? "").replace(/[<>"\r\n]/g, "").trim() || "Vimen";
 
@@ -124,7 +121,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("name, trade, stripe_account_id")
+      .select("name, trade, email, phone, stripe_account_id")
       .eq("id", callerProfileId)
       .single();
 
@@ -140,6 +137,12 @@ Deno.serve(async (req: Request) => {
       depositAmount = service.deposit_type === "percent"
         ? Math.round(basePrice * (Number(service.deposit_amount) / 100) * 100) / 100
         : Number(service.deposit_amount);
+
+      // Montant dû mémorisé même sans Stripe : c'est lui qui permet ensuite de marquer
+      // l'acompte comme reçu (virement) depuis la liste des réservations.
+      if (Number.isFinite(depositAmount) && depositAmount > 0) {
+        await supabase.from("booking_requests").update({ deposit_amount: depositAmount }).eq("id", bookingRequestId);
+      }
 
       if (profile?.stripe_account_id && depositAmount > 0) {
         const amountPence = Math.round(depositAmount * 100);
@@ -180,6 +183,35 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Acompte à régler mais pas de lien Stripe : on indique au client comment payer par virement.
+    const depositDue = Boolean(depositAmount && depositAmount > 0);
+    const needsBankInfo = depositDue && !depositLinkUrl;
+    // Jamais de valeur encore chiffrée (« enc:v1:... ») dans un email.
+    const ok = (v: unknown): string =>
+      typeof v === "string" && v.trim() !== "" && !v.startsWith("enc:v1:") ? v.trim() : "";
+    let holder = "", iban = "", bic = "";
+    let showBank = true;
+    if (needsBankInfo) {
+      try {
+        const { data: bank, error: bankErr } = await supabase
+          .from("profiles_decrypted")
+          .select("bank_account_holder, iban, bic, show_iban_on_documents")
+          .eq("id", callerProfileId)
+          .single();
+        if (bankErr) throw bankErr;
+        showBank = bank?.show_iban_on_documents !== false; // réglage « afficher l'IBAN sur mes documents »
+        holder = ok(bank?.bank_account_holder);
+        iban = ok(bank?.iban).replace(/\s+/g, "").toUpperCase();
+        bic = ok(bank?.bic);
+      } catch (e) {
+        console.error("send-booking-confirmation: coordonnées bancaires illisibles:", e instanceof Error ? e.message : e);
+      }
+    }
+    const bankTransferShown = needsBankInfo && showBank && iban !== "";
+    const reference = `ACOMPTE-${bookingRequestId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+    const ibanGrouped = iban.replace(/(.{4})/g, "$1 ").trim();
+    const contactLine = [profile?.email, profile?.phone].filter(Boolean).join(" · ");
+
     const dateLabel = booking.preferred_date
       ? new Date(booking.preferred_date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
       : "";
@@ -212,6 +244,16 @@ Deno.serve(async (req: Request) => {
     </div>
     ${depositLinkUrl ? `<a class="cta-btn" href="${esc(depositLinkUrl)}">Régler l'acompte de ${depositAmount?.toFixed(2)} €</a>
     <p style="font-size:12px;color:#999;text-align:center">Paiement sécurisé par carte via Stripe.</p>` : ""}
+    ${bankTransferShown ? `<div class="detail">
+      <div style="font-weight:700;margin-bottom:6px">Régler l'acompte par virement bancaire</div>
+      <div><b>Montant :</b> ${depositAmount?.toFixed(2)} €</div>
+      ${holder ? `<div><b>Titulaire :</b> ${esc(holder)}</div>` : ""}
+      <div><b>IBAN :</b> ${esc(ibanGrouped)}</div>
+      ${bic ? `<div><b>BIC :</b> ${esc(bic)}</div>` : ""}
+      <div><b>Référence à indiquer :</b> ${esc(reference)}</div>
+    </div>
+    <p style="font-size:12px;color:#999">Merci d'indiquer cette référence dans le libellé de votre virement.</p>` : ""}
+    ${needsBankInfo && !bankTransferShown ? `<p style="font-size:13px;color:#555;line-height:1.6;margin-top:6px">Pour régler l'acompte, contactez ${esc(profile?.name ?? "votre prestataire")}${contactLine ? ` : ${esc(contactLine)}` : ""}.</p>` : ""}
   </div>
   <div class="footer">Envoyé via <a href="https://vimen.app" style="color:#E8500A;text-decoration:none">Vimen</a></div>
 </div>
@@ -243,7 +285,9 @@ Deno.serve(async (req: Request) => {
     return json({
       success: true,
       depositRequired: depositEnabled,
+      depositDue,
       depositLinkCreated,
+      bankTransferShown,
       stripeNotConnected,
       emailSent,
     });
