@@ -141,7 +141,40 @@ export default function BookingPage({ profile }) {
       return;
     }
     setBookings(prev => prev.map(b => b.id === id ? data : b));
-    toast.success(tf("booking.depositMarkedToast", "Acompte marqué comme reçu"));
+    // Acompte reçu → l'intervention peut être créée (la fonction ne crée rien si elle existe déjà)
+    try {
+      await createJobFromBooking(data, profile.id);
+      toast.success(tf("booking.depositMarkedToast", "Acompte marqué comme reçu — l'intervention est dans ton agenda"));
+    } catch (err) {
+      console.error("[BookingPage] job creation after deposit failed:", err);
+      toast.error(tf("booking.depositMarkedNoJobToast", "Acompte enregistré, mais l'intervention n'a pas pu être créée — ajoute-la à la main."));
+    }
+  }
+
+  // Annule une réservation acceptée : le serveur change son statut et prévient le client par email
+  async function cancelBooking(b) {
+    const warning = b.deposit_paid
+      ? "\n\n" + tf("booking.cancelDepositWarning", "Un acompte a déjà été reçu : pense à le rembourser.")
+      : "";
+    if (!window.confirm(tf("booking.cancelConfirm", "Annuler cette réservation ? Le client sera prévenu par email.") + warning)) return;
+    try {
+      const token = await getToken();
+      const { data: result, error: cancelError } = await supabase.functions.invoke("send-booking-cancellation", {
+        body: { bookingRequestId: b.id },
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (cancelError) throw cancelError;
+      if (result?.error) throw new Error(result.error);
+      if (result?.booking) setBookings(prev => prev.map(x => x.id === b.id ? { ...x, ...result.booking } : x));
+      if (result?.emailSent === false) {
+        toast.error(tf("booking.cancelNoEmailToast", "Réservation annulée, mais l'email n'a pas pu être envoyé au client."));
+      } else {
+        toast.success(tf("booking.cancelledToast", "Réservation annulée — le client a été prévenu par email."));
+      }
+    } catch (err) {
+      console.error("[BookingPage] cancel failed:", err);
+      toast.error(tf("booking.cancelFailedToast", "Impossible d'annuler la réservation."));
+    }
   }
 
   async function respond(id, status) {
@@ -157,13 +190,7 @@ export default function BookingPage({ profile }) {
     // Acceptée → on crée automatiquement le job correspondant, pré-rempli
     // avec les infos de la demande (client trouvé ou créé, date souhaitée...)
     if (status === "accepted") {
-      try {
-        await createJobFromBooking(data, profile.id);
-        toast.success(tf("booking.jobCreatedToast", "Job created automatically"));
-      } catch (err) {
-        console.error("[Auto job creation failed]:", err);
-        toast.error(tf("booking.jobCreateFailedToast", "Booking accepted, but the job could not be created automatically — add it manually."));
-      }
+      let depositPending = false; // acompte à recevoir avant de créer l'intervention
 
       // Envoie la confirmation au client (+ lien de paiement d'acompte si le
       // service réservé en demande un). Non-bloquant : un échec ici ne doit
@@ -182,6 +209,7 @@ export default function BookingPage({ profile }) {
             console.error("[send-booking-confirmation] réponse serveur :", serverMessage || confirmError);
             throw confirmError;
           }
+          depositPending = Boolean(result?.depositDue);
           if (result?.emailSent === false) {
             // Réservation acceptée mais email non parti (clé Resend absente, domaine non validé...)
             toast.error(tf("booking.confirmationEmailNotSentToast", "Réservation acceptée, mais l'email de confirmation n'a pas pu être envoyé au client."));
@@ -198,6 +226,21 @@ export default function BookingPage({ profile }) {
           console.error("[Booking confirmation email failed]:", err);
           // Message volontairement sans détail technique : le détail est dans la console (ci-dessus).
           toast.error(tf("booking.confirmationEmailNotSentToast", "Réservation acceptée, mais l'email de confirmation n'a pas pu être envoyé au client. Réessaie plus tard ou contacte-le directement."));
+        }
+      }
+
+      // Intervention : créée tout de suite, sauf si un acompte est à recevoir d'abord. Dans ce
+      // cas elle est créée quand tu marques l'acompte comme reçu : ton agenda n'est pas occupé
+      // par une réservation non garantie.
+      if (depositPending) {
+        toast(tf("booking.jobAfterDepositToast", "L'intervention sera créée quand l'acompte sera reçu."), { icon: "⏳" });
+      } else {
+        try {
+          await createJobFromBooking(data, profile.id);
+          toast.success(tf("booking.jobCreatedToast", "Job created automatically"));
+        } catch (err) {
+          console.error("[Auto job creation failed]:", err);
+          toast.error(tf("booking.jobCreateFailedToast", "Booking accepted, but the job could not be created automatically — add it manually."));
         }
       }
     }
@@ -391,7 +434,7 @@ export default function BookingPage({ profile }) {
                 {accepted.length > 0 && (
                   <div style={{ marginBottom: 24 }}>
                     <div style={{ ...titleStyle, color: T.green }}>{t("booking.accepted", { count: accepted.length })}</div>
-                    {accepted.map(b => <BookingCard key={b.id} b={b} t={t} tf={tf} onMarkDeposit={() => markDepositReceived(b.id)} />)}
+                    {accepted.map(b => <BookingCard key={b.id} b={b} t={t} tf={tf} onMarkDeposit={() => markDepositReceived(b.id)} onCancel={() => cancelBooking(b)} />)}
                   </div>
                 )}
                 {declined.length > 0 && (
@@ -564,7 +607,7 @@ export default function BookingPage({ profile }) {
 
 const titleStyle = { fontSize: 15, fontWeight: 700, marginBottom: 10 };
 
-function BookingCard({ b, t, tf, onAccept, onDecline, onMarkDeposit }) {
+function BookingCard({ b, t, tf, onAccept, onDecline, onMarkDeposit, onCancel }) {
   const isPending = b.status === "pending";
   return (
     <Card style={{ marginBottom: 10 }}>
@@ -606,10 +649,24 @@ function BookingCard({ b, t, tf, onAccept, onDecline, onMarkDeposit }) {
               {Number(b.deposit_amount).toFixed(2)} €
               {b.deposit_paid && b.deposit_paid_at ? <span style={{ fontSize: 12, fontWeight: 500, color: T.muted }}> · {tf("booking.depositReceivedOn", "reçu le")} {fmtDate(b.deposit_paid_at)}</span> : null}
             </div>
+            {!b.deposit_paid && b.deposit_due_at && (() => {
+              const late = new Date(b.deposit_due_at) < new Date();
+              const when = new Date(b.deposit_due_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+              return (
+                <div style={{ fontSize: 12, marginTop: 2, color: late ? (T.red ?? "#DC2626") : T.muted }}>
+                  {late ? tf("booking.depositOverdue", "Acompte en retard — échéance dépassée le") : tf("booking.depositDueBefore", "En attente — à régler avant le")} {when}
+                </div>
+              );
+            })()}
           </div>
           {b.deposit_paid
             ? <Badge color="green">{tf("booking.depositReceived", "Reçu")}</Badge>
             : <Btn size="sm" variant="success" onClick={onMarkDeposit}>{tf("booking.markDepositReceived", "Marquer comme reçu")}</Btn>}
+        </div>
+      )}
+      {b.status === "accepted" && (
+        <div style={{ marginTop: 10, display: "flex", justifyContent: "flex-end" }}>
+          <Btn size="sm" variant="ghost" onClick={onCancel}>{tf("booking.cancelBooking", "Annuler la réservation")}</Btn>
         </div>
       )}
     </Card>
