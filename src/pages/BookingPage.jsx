@@ -151,12 +151,17 @@ export default function BookingPage({ profile }) {
     }
   }
 
+  // Réservation en cours d'annulation (bouton désactivé le temps de l'envoi)
+  const [cancellingId, setCancellingId] = useState(null);
+
   // Annule une réservation acceptée : le serveur change son statut et prévient le client par email
   async function cancelBooking(b) {
+    if (cancellingId) return;
     const warning = b.deposit_paid
       ? "\n\n" + tf("booking.cancelDepositWarning", "Un acompte a déjà été reçu : pense à le rembourser.")
       : "";
     if (!window.confirm(tf("booking.cancelConfirm", "Annuler cette réservation ? Le client sera prévenu par email.") + warning)) return;
+    setCancellingId(b.id);
     try {
       const token = await getToken();
       const { data: result, error: cancelError } = await supabase.functions.invoke("send-booking-cancellation", {
@@ -164,8 +169,9 @@ export default function BookingPage({ profile }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (cancelError) throw cancelError;
-      if (result?.error) throw new Error(result.error);
-      if (result?.booking) setBookings(prev => prev.map(x => x.id === b.id ? { ...x, ...result.booking } : x));
+      if (!result?.success) throw new Error(result?.error ?? "Réponse inattendue du serveur");
+      // La réservation quitte la liste des acceptées, même si la réponse ne contenait pas la ligne à jour
+      setBookings(prev => prev.map(x => x.id === b.id ? { ...x, ...(result.booking ?? {}), status: "declined" } : x));
       if (result?.emailSent === false) {
         toast.error(tf("booking.cancelNoEmailToast", "Réservation annulée, mais l'email n'a pas pu être envoyé au client."));
       } else {
@@ -174,6 +180,8 @@ export default function BookingPage({ profile }) {
     } catch (err) {
       console.error("[BookingPage] cancel failed:", err);
       toast.error(tf("booking.cancelFailedToast", "Impossible d'annuler la réservation."));
+    } finally {
+      setCancellingId(null);
     }
   }
 
@@ -434,7 +442,7 @@ export default function BookingPage({ profile }) {
                 {accepted.length > 0 && (
                   <div style={{ marginBottom: 24 }}>
                     <div style={{ ...titleStyle, color: T.green }}>{t("booking.accepted", { count: accepted.length })}</div>
-                    {accepted.map(b => <BookingCard key={b.id} b={b} t={t} tf={tf} onMarkDeposit={() => markDepositReceived(b.id)} onCancel={() => cancelBooking(b)} />)}
+                    {accepted.map(b => <BookingCard key={b.id} b={b} t={t} tf={tf} onMarkDeposit={() => markDepositReceived(b.id)} onCancel={() => cancelBooking(b)} cancelling={cancellingId === b.id} />)}
                   </div>
                 )}
                 {declined.length > 0 && (
@@ -607,7 +615,7 @@ export default function BookingPage({ profile }) {
 
 const titleStyle = { fontSize: 15, fontWeight: 700, marginBottom: 10 };
 
-function BookingCard({ b, t, tf, onAccept, onDecline, onMarkDeposit, onCancel }) {
+function BookingCard({ b, t, tf, onAccept, onDecline, onMarkDeposit, onCancel, cancelling }) {
   const isPending = b.status === "pending";
   return (
     <Card style={{ marginBottom: 10 }}>
@@ -666,7 +674,7 @@ function BookingCard({ b, t, tf, onAccept, onDecline, onMarkDeposit, onCancel })
       )}
       {b.status === "accepted" && (
         <div style={{ marginTop: 10, display: "flex", justifyContent: "flex-end" }}>
-          <Btn size="sm" variant="ghost" onClick={onCancel}>{tf("booking.cancelBooking", "Annuler la réservation")}</Btn>
+          <Btn size="sm" variant="ghost" onClick={onCancel} disabled={cancelling}>{cancelling ? tf("booking.cancelling", "Annulation…") : tf("booking.cancelBooking", "Annuler la réservation")}</Btn>
         </div>
       )}
     </Card>
