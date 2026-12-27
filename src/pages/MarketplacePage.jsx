@@ -15,11 +15,11 @@ import ReportButton from "../components/ReportButton";
 import { hasBannedWords, blockPoster, getBlocks, isBlocked } from "../lib/moderation";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { formatCurrency } from "../lib/currency.js";
-import { ALL_PROFESSIONS, VERTICALS, getVerticalForProfession, getVerticalLabel, getProfessionLabel } from "../lib/professions.js";
+import { ALL_PROFESSIONS, VERTICALS, getVerticalLabel, getProfessionLabel } from "../lib/professions.js";
 
 /* ── constants ──────────────────────────────────────── */
 
-const SUPPORT_EMAIL = "A_REMPLACER@exemple.com"; // ← ton adresse de contact
+const SUPPORT_EMAIL = "contact@vimen.app";
 
 const TYPE_IDS = ["all", "demand", "sale", "recruitment", "materials"];
 const TYPE_TAB_ICONS = { all: "", demand: "", sale: "", recruitment: "", materials: "" };
@@ -86,9 +86,9 @@ export default function MarketplacePage({ profile }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
-  const [view, setView] = useState("browse"); // browse | mine
-  const [modal, setModal] = useState(null); // null | "post" | "interest"
-  const [activeListing, setActiveListing] = useState(null); // annonce actuellement ouverte (détail / intérêt)
+  const [view, setView] = useState("browse"); 
+  const [modal, setModal] = useState(null); 
+  const [activeListing, setActiveListing] = useState(null); 
   const [delId, setDelId] = useState(null);
   const [search, setSearch] = useState("");
   const [filterTrade, setFilterTrade] = useState("All trades");
@@ -314,7 +314,7 @@ export default function MarketplacePage({ profile }) {
               >
                 <option value="All trades">{t("marketplace.allProfessions")}</option>
                 {Object.values(VERTICALS).filter(v => v.id !== "other").map(v => (
-                  <optgroup key={v.id} label={`${v.icon} ${getVerticalLabel(v, t)}`}>
+                  <optgroup key={v.id} label={getVerticalLabel(v, t)}>
                     {v.professions.map(p => <option key={p} value={p}>{getProfessionLabel(p, t)}</option>)}
                   </optgroup>
                 ))}
@@ -519,7 +519,7 @@ function ListingCard({ listing: l, fmt, onClick }) {
           {l.category && <span style={tagStyle}>{t(`marketplace.materialCategories.${l.category}`)}</span>}
           {l.trade && (
             <span style={tagStyle}>
-              {getVerticalForProfession(l.trade)?.icon} {getProfessionLabel(l.trade, t)}
+              {getProfessionLabel(l.trade, t)}
             </span>
           )}
           {l.location && <span style={tagStyle}>{l.location}</span>}
@@ -597,7 +597,7 @@ function ListingDetailModal({ listing: l, profile, fmt, onClose, onInterest, onB
       <div style={{ display: "flex", gap: 12, fontSize: 13, color: T.muted, marginBottom: 16, flexWrap: "wrap" }}>
         {l.location && <span>{l.location}</span>}
         {l.trade && (
-          <span>{getVerticalForProfession(l.trade)?.icon} {getProfessionLabel(l.trade, t)}</span>
+          <span>{getProfessionLabel(l.trade, t)}</span>
         )}
         <span>{timeAgo(l.created_at, t, locale)}</span>
       </div>
@@ -867,7 +867,7 @@ function PostModal({ profile, onClose, onPosted }) {
                 <select style={iStyle} value={form.trade} onChange={fld("trade")}>
                   <option value="All trades">{t("marketplace.allProfessions")}</option>
                   {Object.values(VERTICALS).filter(v => v.id !== "other").map(v => (
-                    <optgroup key={v.id} label={`${v.icon} ${getVerticalLabel(v, t)}`}>
+                    <optgroup key={v.id} label={getVerticalLabel(v, t)}>
                       {v.professions.map(p => <option key={p} value={p}>{getProfessionLabel(p, t)}</option>)}
                     </optgroup>
                   ))}
