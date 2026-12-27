@@ -12,11 +12,14 @@ import {
 } from "../components/UI";
 import PhotoUpload from "../components/PhotoUpload";
 import ReportButton from "../components/ReportButton";
+import { hasBannedWords, blockPoster, getBlocks, isBlocked } from "../lib/moderation";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { formatCurrency } from "../lib/currency.js";
 import { ALL_PROFESSIONS, VERTICALS, getVerticalForProfession, getVerticalLabel, getProfessionLabel } from "../lib/professions.js";
 
 /* ── constants ──────────────────────────────────────── */
+
+const SUPPORT_EMAIL = "A_REMPLACER@exemple.com"; // ← ton adresse de contact
 
 const TYPE_IDS = ["all", "demand", "sale", "recruitment", "materials"];
 const TYPE_TAB_ICONS = { all: "", demand: "", sale: "", recruitment: "", materials: "" };
@@ -93,6 +96,11 @@ export default function MarketplacePage({ profile }) {
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const PAGE_SIZE = 24;
+  const [blocks, setBlocks] = useState([]);
+
+  useEffect(() => {
+    if (profile?.id) getBlocks(profile.id).then(setBlocks);
+  }, [profile?.id]);
 
   // Load listings
   const load = useCallback(async (targetPage = 0) => {
@@ -139,7 +147,8 @@ export default function MarketplacePage({ profile }) {
   useEffect(() => { if (view === "mine") loadMine(); }, [view, loadMine]);
 
   // Filter by search text client-side
-  const displayed = listings.filter(l =>
+  const visible = listings.filter(l => !isBlocked(blocks, l));
+  const displayed = visible.filter(l =>
     !search ||
     l.title?.toLowerCase().includes(search.toLowerCase()) ||
     l.description?.toLowerCase().includes(search.toLowerCase()) ||
@@ -196,6 +205,17 @@ export default function MarketplacePage({ profile }) {
     toast.success(t("marketplace.toast.interestSent"));
   }
 
+  async function handleBlock(listing) {
+    const ok = window.confirm(lang === "fr"
+      ? "Bloquer cet auteur ? Tu ne verras plus ses annonces."
+      : "Block this user? You will no longer see their listings.");
+    if (!ok) return;
+    const { error: err, block } = await blockPoster(profile.id, listing);
+    if (err) { toast.error(lang === "fr" ? "Le blocage a échoué." : "Blocking failed."); return; }
+    setBlocks(prev => [...prev, block]);
+    setActiveListing(null);
+  }
+
   const detailListing = activeListing;
 
   return (
@@ -239,6 +259,7 @@ export default function MarketplacePage({ profile }) {
             fmt={fmt}
             onClose={() => { setActiveListing(null); setModal(null); }}
             onInterest={() => setModal("interest")}
+            onBlock={handleBlock}
           />
         )}
 
@@ -317,10 +338,10 @@ export default function MarketplacePage({ profile }) {
             {/* Stats bar */}
             <div style={{ display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap" }}>
               {[
-                { label: t("marketplace.stats.activeDemands"), val: listings.filter(l => l.type === "demand").length, icon: "" },
-                { label: t("marketplace.stats.businessesForSale"), val: listings.filter(l => l.type === "sale").length, icon: "" },
-                { label: t("marketplace.stats.recruitmentPosts"), val: listings.filter(l => l.type === "recruitment").length, icon: "" },
-                { label: t("marketplace.stats.materialsForSale"), val: listings.filter(l => l.type === "materials").length, icon: "" },
+                { label: t("marketplace.stats.activeDemands"), val: visible.filter(l => l.type === "demand").length, icon: "" },
+                { label: t("marketplace.stats.businessesForSale"), val: visible.filter(l => l.type === "sale").length, icon: "" },
+                { label: t("marketplace.stats.recruitmentPosts"), val: visible.filter(l => l.type === "recruitment").length, icon: "" },
+                { label: t("marketplace.stats.materialsForSale"), val: visible.filter(l => l.type === "materials").length, icon: "" },
               ].map(s => (
                 <div key={s.label} style={{
                   flex: "1 1 160px", background: T.surface, borderRadius: T.r.lg,
@@ -381,6 +402,11 @@ export default function MarketplacePage({ profile }) {
             )}
           </>
         )}
+
+        <div style={{ textAlign: "center", marginTop: 24, fontSize: 12, color: T.muted }}>
+          {lang === "fr" ? "Un problème ? Contacte-nous : " : "A problem? Contact us: "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: T.brand }}>{SUPPORT_EMAIL}</a>
+        </div>
 
         {/* ════ MY LISTINGS VIEW ════ */}
         {view === "mine" && (
@@ -533,7 +559,7 @@ function ListingCard({ listing: l, fmt, onClick }) {
 /* ══════════════════════════════════════════════════════
   LISTING DETAIL MODAL
 ══════════════════════════════════════════════════════ */
-function ListingDetailModal({ listing: l, profile, fmt, onClose, onInterest }) {
+function ListingDetailModal({ listing: l, profile, fmt, onClose, onInterest, onBlock }) {
   const { t, lang } = useTranslation();
   const locale = lang === "fr" ? "fr-FR" : "en-GB";
   const isOwn = profile && (l.profile_id === profile.id || l.profile_id === profile.clerk_id);
@@ -627,6 +653,11 @@ function ListingDetailModal({ listing: l, profile, fmt, onClose, onInterest }) {
       {!isOwn && (
         <div style={{ textAlign: "center", marginTop: 16 }}>
           <ReportButton contentType="marketplace_listing" contentId={l.id} ownerProfileId={l.profile_id} />
+          {profile?.id && (
+            <div style={{ marginTop: 8 }}>
+              <Btn size="sm" variant="ghost" onClick={() => onBlock(l)}>{lang === "fr" ? "Bloquer l'auteur" : "Block user"}</Btn>
+            </div>
+          )}
         </div>
       )}
     </Modal>
@@ -678,7 +709,8 @@ function DetailGrid({ listing: l, fmt }) {
   POST LISTING MODAL
 ══════════════════════════════════════════════════════ */
 function PostModal({ profile, onClose, onPosted }) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
+  const [rulesAccepted, setRulesAccepted] = useState(false);
   const [type, setType] = useState("demand");
   const [step, setStep] = useState(1); // 1=type, 2=details, 3=contact
   const [busy, setBusy] = useState(false);
@@ -705,6 +737,14 @@ function PostModal({ profile, onClose, onPosted }) {
     }
     if (!form.contact_name || !form.contact_email) {
       toast.error(t("marketplace.toast.requiredContact")); 
+      return;
+    }
+    if (hasBannedWords(form.title, form.description, form.business_type, form.experience_req)) {
+      toast.error(lang === "fr" ? "Ton texte contient des termes interdits." : "Your text contains prohibited words.");
+      return;
+    }
+    if (!rulesAccepted) {
+      toast.error(lang === "fr" ? "Accepte les règles pour publier." : "Please accept the rules to post.");
       return;
     }
     setBusy(true);
@@ -1036,6 +1076,15 @@ function PostModal({ profile, onClose, onPosted }) {
               {t("marketplace.post.contact.privacyNote")}
             </div>
 
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 13, color: T.muted, marginTop: 12, cursor: "pointer" }}>
+              <input type="checkbox" checked={rulesAccepted} onChange={e => setRulesAccepted(e.target.checked)} />
+              <span>
+                {lang === "fr"
+                  ? "J'accepte les règles : aucun contenu illégal, trompeur, haineux ou sexuel. Les annonces et comptes abusifs sont supprimés."
+                  : "I accept the rules: no illegal, misleading, hateful or sexual content. Abusive listings and accounts are removed."}
+              </span>
+            </label>
+
             <div style={{
               display: "flex", gap: 10, justifyContent: "space-between",
               marginTop: 20, paddingTop: 16, borderTop: `1px solid ${T.border}`
@@ -1068,6 +1117,11 @@ export function InterestModal({ listing, profile, onClose, onSent }) {
     e.preventDefault();
     if (!form.name || !form.email || !form.message) {
       toast.error(t("marketplace.toast.requiredInterestFields"));
+      return;
+    }
+
+    if (hasBannedWords(form.message)) {
+      toast.error("Message refusé / Message rejected");
       return;
     }
 
