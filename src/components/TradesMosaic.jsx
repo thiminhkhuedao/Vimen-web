@@ -2,6 +2,9 @@
 
 import { useTranslation } from "../i18n/index.js";
 
+// Augmente ce numéro quand tu remplaces une photo, pour que le navigateur recharge la nouvelle.
+const IMG_VERSION = 2;
+
 const COPY = {
   en: {
     title: "Made for people who sell their time and work with their hands.",
@@ -41,7 +44,7 @@ export default function TradesMosaic() {
               role="img"
               aria-label={label}
               style={{
-                backgroundImage: `linear-gradient(180deg, rgba(27,14,9,0) 45%, rgba(27,14,9,.8) 100%), url(/images/${file}.jpg), linear-gradient(150deg, #8A3412, #2A0F08)`,
+                backgroundImage: `linear-gradient(180deg, rgba(27,14,9,0) 45%, rgba(27,14,9,.8) 100%), url(/images/${file}.jpg?v=${IMG_VERSION}), linear-gradient(150deg, #8A3412, #2A0F08)`,
               }}
             >
               <span>{label}</span>
