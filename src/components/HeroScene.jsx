@@ -1,13 +1,9 @@
 // src/components/HeroScene.jsx
-//
-// Hero plein écran : décor de coucher de soleil en couches (parallaxe à la souris)
-// + une bande de cartes produit pleine largeur qui défile d'un bord à l'autre (pause au survol).
-// Sans bibliothèque : CSS 3D uniquement. Les animations s'arrêtent si l'utilisateur
-// a demandé « réduire les animations » dans son système.
 
 import { useRef } from "react";
 import { useTranslation } from "../i18n/index.js";
 import { APP_STORE_URL } from "../lib/links.js";
+import { photo } from "../lib/photos.js";
 
 const COPY = {
   en: {
@@ -49,7 +45,7 @@ const CSS = `
 .vh-l1{transform:translate3d(calc(var(--mx,0)*-12px),calc(var(--my,0)*-6px),0)}
 .vh-l2{transform:translate3d(calc(var(--mx,0)*-26px),calc(var(--my,0)*-10px),0)}
 .vh-l3{transform:translate3d(calc(var(--mx,0)*-44px),calc(var(--my,0)*-16px),0)}
-.vh-photo{position:absolute;inset:-3%;background:url(/images/hero-bg.jpg) center bottom/cover no-repeat;transition:transform .25s ease-out;transform:translate3d(calc(var(--mx,0)*-16px),calc(var(--my,0)*-7px),0)}
+.vh-photo{position:absolute;inset:-3%;background:url(${photo("/images/hero-bg.jpg")}) center bottom/cover no-repeat;transition:transform .25s ease-out;transform:translate3d(calc(var(--mx,0)*-16px),calc(var(--my,0)*-7px),0)}
 .vh-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,10,4,.55) 0%,rgba(24,10,4,0) 38%,rgba(24,10,4,.45) 100%)}
 .vh-inner{position:relative;z-index:1;flex:1;width:100%;box-sizing:border-box;max-width:1160px;margin:0 auto;padding:150px 28px 40px}
 .vh h1{font-family:'Archivo Black',sans-serif;font-size:clamp(36px,6.2vw,84px);line-height:1.04;letter-spacing:-0.03em;max-width:13em;margin:0 0 22px;text-shadow:0 6px 40px rgba(0,0,0,.35)}
@@ -149,7 +145,7 @@ export default function HeroScene({ onSignUp }) {
         <svg className="vh-layer vh-l3" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
           <path d="M0,770 C220,710 380,790 620,740 C820,700 960,790 1180,750 C1360,720 1500,780 1600,750 L1600,900 L0,900 Z" fill="#1B0E09" />
         </svg>
-        {/* Photo de fond : si /images/hero-bg.jpg existe elle recouvre le décor dessiné */}
+        {/* Photo de fond : si la photo hero-bg existe elle recouvre le décor dessiné */}
         <div className="vh-photo" />
         <div className="vh-shade" />
       </div>

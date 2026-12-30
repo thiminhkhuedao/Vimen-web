@@ -1,17 +1,14 @@
 // src/components/PageHero.jsx
-//
-// Deux blocs partagés par les pages publiques (À propos, FAQ, Contact, pages légales,
-// bas de la page d'accueil) pour reprendre le style du hero de la page d'accueil :
-//   <PageHero title sub />  — bandeau arrondi, coucher de soleil, titre centré
-//   <CtaBand title sub cta onClick | href />  — bandeau d'appel à l'action en fin de page
-// À utiliser avec <PublicLayout hero> (le bandeau gère lui-même la place sous la barre flottante).
 
 import { Link } from "react-router-dom";
+import { photo } from "../lib/photos.js";
+
+const HERO = photo("/images/hero-bg.jpg");
 
 const CSS = `
 .ph{position:relative;margin:0;border-radius:0;overflow:hidden;color:#fff;isolation:isolate;
   background:radial-gradient(ellipse 120% 90% at 50% 112%,#FFD9A0 0%,#FFB45E 14%,#E8500A 38%,#8A3412 66%,#2A0F08 100%)}
-.ph::after{content:"";position:absolute;inset:0;z-index:-1;background-image:var(--ph-img,url(/images/hero-bg.jpg));background-position:var(--ph-pos,center bottom);background-size:cover;background-repeat:no-repeat}
+.ph::after{content:"";position:absolute;inset:0;z-index:-1;background-image:var(--ph-img,url(${HERO}));background-position:var(--ph-pos,center bottom);background-size:cover;background-repeat:no-repeat}
 .ph-shade{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(24,10,4,.62) 0%,rgba(24,10,4,.30) 55%,rgba(24,10,4,.45) 100%)}
 .ph svg{position:absolute;left:0;bottom:0;width:100%;height:46%;z-index:-1}
 .ph-fade{position:absolute;left:0;right:0;bottom:0;height:200px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(27,14,9,0),rgba(27,14,9,.8) 70%,#1B0E09 100%)}
@@ -28,7 +25,7 @@ const CSS = `
 
 export default function PageHero({ title, sub, image, imagePosition = "center 60%" }) {
   return (
-    <header className="ph" style={image ? { "--ph-img": `url(${image}), url(/images/hero-bg.jpg)`, "--ph-pos": imagePosition } : undefined}>
+    <header className="ph" style={image ? { "--ph-img": `url(${photo(image)}), url(${HERO})`, "--ph-pos": imagePosition } : undefined}>
       <style>{CSS}</style>
       <svg viewBox="0 0 1600 300" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0,150 C200,90 340,140 520,100 C700,60 840,150 1020,110 C1200,70 1380,140 1600,100 L1600,300 L0,300 Z" fill="#4A1D0E" />
@@ -59,8 +56,6 @@ export function CtaBand({ title, sub, cta, onClick, href }) {
   );
 }
 
-// Le même halo orange que le bandeau d'appel à l'action, mais sans texte :
-// sert de transition douce entre le contenu d'une page et le pied de page.
 export function GlowBand() {
   return (
     <div className="cb-glow" aria-hidden="true">
