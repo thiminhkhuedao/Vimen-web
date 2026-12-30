@@ -167,12 +167,14 @@ function AuthPage({ initialMode = "login" }) {
       // signIn.authenticateWithRedirect gère aussi bien la connexion que
       // l'inscription — Clerk bascule automatiquement vers signUp si ce
       // compte Google n'existe pas encore.
+      try { sessionStorage.setItem("vimen_oauth_pending", "1"); } catch { /* sans conséquence */ }
       await signIn.authenticateWithRedirect({
         strategy: "oauth_google",
         redirectUrl: "/sso-callback",
         redirectUrlComplete: "/",
       });
     } catch (err) {
+      try { sessionStorage.removeItem("vimen_oauth_pending"); } catch { /* sans conséquence */ }
       setError(err?.errors?.[0]?.longMessage || err?.message || "Google sign-in failed");
     }
   }
@@ -890,8 +892,13 @@ const SEO_PAGES = {
 // Sert uniquement à choisir entre afficher la page d'accueil tout de suite
 // (visiteur) ou attendre Clerk (utilisateur déjà connecté).
 const SIGNED_IN_HINT = "vimen_was_signed_in";
+// Posé juste avant de partir chez Google, effacé dès que Clerk a fini de charger au retour : pendant ce court moment,
+// on attend Clerk au lieu d'afficher la page d'accueil (qui donnait l'impression de ne pas être connecté).
+const OAUTH_PENDING = "vimen_oauth_pending";
 function wasSignedInBefore() {
-  try { return localStorage.getItem(SIGNED_IN_HINT) === "1"; } catch { return false; }
+  try {
+    return localStorage.getItem(SIGNED_IN_HINT) === "1" || sessionStorage.getItem(OAUTH_PENDING) === "1";
+  } catch { return false; }
 }
 
 /* ── Clerk-gated app (real auth) ────────────────────── */
@@ -908,6 +915,7 @@ function ClerkGatedApp() {
 
   useEffect(() => {
     if (!isLoaded) return;
+    try { sessionStorage.removeItem(OAUTH_PENDING); } catch { /* sans conséquence */ }
     try {
       if (isSignedIn) localStorage.setItem(SIGNED_IN_HINT, "1");
       else localStorage.removeItem(SIGNED_IN_HINT);
