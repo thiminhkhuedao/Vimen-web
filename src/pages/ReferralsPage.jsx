@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "../i18n/index.js";
 import { toast } from "react-hot-toast";
 import { copyToClipboard } from "../lib/clipboard";
@@ -44,6 +44,15 @@ export default function ReferralsPage({ state, dispatch, profile }) {
   const [form, setForm] = useState({ name: "", email: "" });
   const [copied, setCopied] = useState(false);
 
+  // À l'ouverture de la page : les invitations dont l'invité a créé son compte passent à "inscrit".
+  useEffect(() => {
+    if (!profile?.id) return;
+    supabase.rpc("refresh_my_referrals").then(({ data, error }) => {
+      if (error) { console.warn("[referrals] refresh_my_referrals:", error.message); return; }
+      (data ?? []).forEach(row => dispatch({ type: "UPDATE_REFERRAL", payload: row }));
+    });
+  }, [profile?.id]);
+
   const referrals = state?.referrals ?? [];
   const rewarded = referrals.filter(r => r.status === "rewarded").length;
   const pending = referrals.filter(r => r.status === "pending").length;
@@ -51,7 +60,7 @@ export default function ReferralsPage({ state, dispatch, profile }) {
 
   // Stable personal referral link
   const myCode = `TRD-${(profile?.name || "USER").replace(/\s/g, "").slice(0, 4).toUpperCase()}${profile?.id?.slice(0, 4)?.toUpperCase() || "0000"}`;
-  const referralUrl = `https://Vimen.app/signup?ref=${myCode}`;
+  const referralUrl = `https://vimen.app/?signup=1&ref=${myCode}`;
 
   async function copyLink() {
     const ok = await copyToClipboard(referralUrl);
@@ -292,10 +301,6 @@ export default function ReferralsPage({ state, dispatch, profile }) {
                 <TD style={{ fontWeight: 600, color: r.status === "rewarded" ? T.green : T.muted }}>
                   {r.status === "rewarded" ? (
                     t("referrals.table.rewardEarned")
-                  ) : (r.status === "signed_up" || r.status === "qualified") ? (
-                    <Btn size="sm" variant="success" onClick={() => qualify(r)}>
-                      {t("referrals.table.applyReward")}
-                    </Btn>
                   ) : (
                     "—"
                   )}

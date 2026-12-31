@@ -892,6 +892,8 @@ const SEO_PAGES = {
 // Sert uniquement à choisir entre afficher la page d'accueil tout de suite
 // (visiteur) ou attendre Clerk (utilisateur déjà connecté).
 const SIGNED_IN_HINT = "vimen_was_signed_in";
+// Code de parrainage retenu quand un visiteur arrive par un lien d'invitation.
+const REF_KEY = "vimen_referral";
 // Posé juste avant de partir chez Google, effacé dès que Clerk a fini de charger au retour : pendant ce court moment,
 // on attend Clerk au lieu d'afficher la page d'accueil (qui donnait l'impression de ne pas être connecté).
 const OAUTH_PENDING = "vimen_oauth_pending";
@@ -922,8 +924,32 @@ function ClerkGatedApp() {
     } catch { /* stockage indisponible : sans conséquence */ }
   }, [isLoaded, isSignedIn]);
 
-  const wantsSignup   = searchParams.get("signup") === "1";
-  const hasAuthIntent = searchParams.has("signup") || searchParams.has("login");
+  // Lien de parrainage : /?signup=1&ref=CODE, ou l'ancien /signup?ref=CODE déjà partagé.
+  const refParam      = searchParams.get("ref");
+  const refCode       = refParam && /^[A-Za-z0-9-]{4,32}$/.test(refParam) ? refParam.toUpperCase() : null;
+  const referralVisit = !!refCode || window.location.pathname === "/signup";
+
+  // Visiteur non connecté : on retient le code pour le moment de l'inscription.
+  useEffect(() => {
+    if (!isLoaded || isSignedIn || !refCode) return;
+    try { localStorage.setItem(REF_KEY, JSON.stringify({ code: refCode, at: Date.now() })); } catch { /* stockage indisponible */ }
+  }, [isLoaded, isSignedIn, refCode]);
+
+  // Déjà connecté : ce lien sert à inviter de nouvelles personnes. On le dit, au lieu
+  // d'atterrir sans explication sur son propre tableau de bord.
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !referralVisit) return;
+    hotToast(
+      getLanguage() === "fr"
+        ? "Vous êtes déjà connecté : ce lien sert à inviter de nouvelles personnes."
+        : "You're already signed in: this link is meant to invite new people.",
+      { duration: 5000 }
+    );
+    navigate("/", { replace: true });
+  }, [isLoaded, isSignedIn, referralVisit]);
+
+  const wantsSignup   = searchParams.get("signup") === "1" || referralVisit;
+  const hasAuthIntent = searchParams.has("signup") || searchParams.has("login") || referralVisit;
   const initialMode   = wantsSignup ? "signup" : "login";
 
   // Visiteur non connecté : on affiche tout de suite la page publique, sans attendre
