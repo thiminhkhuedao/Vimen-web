@@ -1,112 +1,242 @@
 // supabase/functions/send-referral-email/index.ts
 //
+// Envoie l'email d'invitation de parrainage via Resend.
+// Déploiement (dépôt web) :
+//   npx supabase functions deploy send-referral-email --project-ref <ref>
 
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { checkRateLimit } from "../_shared/rateLimit.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-const FROM_EMAIL = Deno.env.get("REFERRAL_FROM_EMAIL") || "Tradie <onboarding@resend.dev>";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
+const APP_URL = (Deno.env.get("APP_URL") ?? "https://vimen.app").replace(/\/+$/, "");
+const FROM_EMAIL = Deno.env.get("FROM_EMAIL") ?? Deno.env.get("REFERRAL_FROM_EMAIL") ?? "noreply@vimen.app";
+const FROM_NAME = Deno.env.get("FROM_NAME") ?? "Vimen";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const MAX_BODY_BYTES = 2 * 1024;
+const DAILY_LIMIT = 20;
 
-function buildEmailHtml({ referredName, referrerName, referralUrl }: {
-  referredName?: string;
-  referrerName?: string;
-  referralUrl: string;
-}) {
-  const greeting = referredName ? `Bonjour ${referredName},` : "Bonjour,";
-  return `
-    <div style="font-family: -apple-system, Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #111827;">
-      <h2 style="margin: 0 0 16px;">${greeting}</h2>
-      <p style="font-size: 15px; line-height: 1.6;">
-        <strong>${referrerName || "Un(e) ami(e)"}</strong> vous invite à rejoindre Tradie,
-        la plateforme de gestion de rendez-vous et de clients pour les professionnels.
-      </p>
-      <p style="text-align: center; margin: 28px 0;">
-        <a href="${referralUrl}"
-           style="background: #111827; color: #fff; padding: 12px 24px; border-radius: 8px;
-                  text-decoration: none; font-weight: 600; font-size: 14px; display: inline-block;">
-          Créer mon compte
-        </a>
-      </p>
-      <p style="font-size: 13px; color: #6b7280; line-height: 1.6;">
-        Si le bouton ne fonctionne pas, copiez-collez ce lien dans votre navigateur :<br/>
-        <a href="${referralUrl}" style="color: #2563eb;">${referralUrl}</a>
-      </p>
-    </div>
-  `;
+// ── CORS (l'app mobile n'envoie pas d'Origin ; seuls les navigateurs sont concernés) ──
+const ALLOWED_ORIGINS = ["https://vimen.app", "https://www.vimen.app", "http://localhost:5173"];
+
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin") ?? "";
+  const allowed = ALLOWED_ORIGINS.includes(origin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin);
+  return {
+    "Access-Control-Allow-Origin": allowed ? origin : ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
 }
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+// Lit le body en coupant court au-delà de maxBytes (ne se fie pas à Content-Length).
+async function readJsonWithLimit(req: Request, maxBytes: number): Promise<{ data: unknown; error: string | null }> {
+  if (!req.body) return { data: null, error: "empty_body" };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      reader.cancel();
+      return { data: null, error: "payload_too_large" };
+    }
+    chunks.push(value);
   }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { data: JSON.parse(new TextDecoder().decode(bytes)), error: null };
+  } catch {
+    return { data: null, error: "invalid_json" };
+  }
+}
 
-  // 5 invitations par heure et par IP — un vrai utilisateur ne parraine
-  // pas 50 personnes d'un coup ; ça bloque le spam automatisé.
-  const rl = await checkRateLimit(req, "send-referral-email", 5, 3600);
-  if (!rl.allowed) {
-    return new Response(
-      JSON.stringify({ error: "Too many requests. Please try again later." }),
-      { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
+// ── Helpers ──────────────────────────────────────────────────────────
+function esc(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
-  if (!RESEND_API_KEY) {
-    console.error("[send-referral-email] Missing RESEND_API_KEY secret");
-    return new Response(
-      JSON.stringify({ error: "Email service not configured" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
+// Nom affiché dans le champ "From" : on retire ce qui pourrait casser l'en-tête.
+function safeDisplayName(value: string): string {
+  return value.replace(/[<>"\r\n]/g, "").trim().slice(0, 60) || "Vimen";
+}
+
+const COPY = {
+  fr: {
+    subject: (name: string) => `${name} vous invite à essayer Vimen`,
+    hello: (name: string) => (name ? `Bonjour ${name},` : "Bonjour,"),
+    intro: (referrer: string) =>
+      `${referrer} utilise Vimen pour gérer ses clients, ses devis, ses factures et ses rendez-vous, et pense que cela pourrait aussi vous être utile.`,
+    free: "C'est gratuit et cela ne prend que quelques minutes.",
+    button: "Créer mon compte",
+    fallback: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
+    footer: (referrer: string) =>
+      `Vous recevez cet email parce que ${referrer} vous a invité. Si vous ne le connaissez pas, ignorez simplement ce message.`,
+  },
+  en: {
+    subject: (name: string) => `${name} invites you to try Vimen`,
+    hello: (name: string) => (name ? `Hi ${name},` : "Hi,"),
+    intro: (referrer: string) =>
+      `${referrer} uses Vimen to manage clients, quotes, invoices and appointments, and thinks it could be useful to you too.`,
+    free: "It's free and only takes a few minutes.",
+    button: "Create my account",
+    fallback: "If the button doesn't work, copy this link into your browser:",
+    footer: (referrer: string) =>
+      `You are receiving this email because ${referrer} invited you. If you don't know them, you can simply ignore this message.`,
+  },
+};
+
+function buildHtml(c: typeof COPY.fr, args: { referredName: string; referrerName: string; url: string }): string {
+  const url = esc(args.url);
+  return `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#f5f4f1;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#131211;">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px;">
+    <div style="font-size:22px;font-weight:800;color:#e8500a;margin-bottom:20px;">vimen</div>
+    <p style="font-size:16px;line-height:1.6;margin:0 0 14px;">${esc(c.hello(args.referredName))}</p>
+    <p style="font-size:16px;line-height:1.6;margin:0 0 14px;">${esc(c.intro(args.referrerName))}</p>
+    <p style="font-size:16px;line-height:1.6;margin:0 0 24px;">${esc(c.free)}</p>
+    <p style="margin:0 0 24px;">
+      <a href="${url}" style="display:inline-block;background:#e8500a;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 28px;border-radius:999px;">${esc(c.button)}</a>
+    </p>
+    <p style="font-size:13px;line-height:1.6;color:#6b6460;margin:0 0 6px;">${esc(c.fallback)}</p>
+    <p style="font-size:13px;line-height:1.6;margin:0 0 24px;word-break:break-all;"><a href="${url}" style="color:#e8500a;">${url}</a></p>
+    <p style="font-size:12px;line-height:1.6;color:#8a847f;margin:0;border-top:1px solid #e5e3de;padding-top:16px;">${esc(c.footer(args.referrerName))}</p>
+  </div>
+</body>
+</html>`;
+}
+
+type ReferralRow = {
+  id: string;
+  referrer_id: string;
+  referral_code: string;
+  referred_email: string | null;
+  referred_name: string | null;
+  status: string;
+};
+
+type ProfileRow = { name: string | null; email: string | null; language: string | null };
+
+// ── Handler ──────────────────────────────────────────────────────────
+Deno.serve(async (req: Request) => {
+  const cors = corsHeaders(req);
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+
+  const json = (body: Record<string, unknown>, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...cors, "Content-Type": "application/json" },
+    });
+
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   try {
-    const { to, referredName, referrerName, referralCode, referralUrl } = await req.json();
-
-    if (!to || !referralUrl) {
-      return new Response(
-        JSON.stringify({ error: "Missing required fields: to, referralUrl" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    if (!RESEND_API_KEY) {
+      return json({ error: "Envoi d'emails non configuré (secret RESEND_API_KEY manquant)" }, 503);
     }
 
-    const resendRes = await fetch("https://api.resend.com/emails", {
+    // 1. Qui appelle ? Sans jeton, rien ne passe.
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!/^Bearer\s+\S+/i.test(authHeader)) {
+      return json({ error: "Non authentifié" }, 401);
+    }
+
+    // 2. Quelle invitation ? C'est le seul champ accepté du client.
+    const { data: raw, error: bodyError } = await readJsonWithLimit(req, MAX_BODY_BYTES);
+    if (bodyError) return json({ error: bodyError }, bodyError === "payload_too_large" ? 413 : 400);
+    const code = (raw as { referralCode?: unknown } | null)?.referralCode;
+    if (typeof code !== "string" || !/^[A-Za-z0-9-]{4,32}$/.test(code)) {
+      return json({ error: "Code d'invitation invalide" }, 400);
+    }
+
+    // 3. Relecture avec le jeton de l'utilisateur : RLS ne renvoie l'invitation
+    //    que si elle appartient bien à l'appelant.
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false },
+    });
+    const { data: refData, error: refError } = await db
+      .from("referrals")
+      .select("id, referrer_id, referral_code, referred_email, referred_name, status")
+      .eq("referral_code", code)
+      .single();
+    if (refError || !refData) return json({ error: "Invitation introuvable" }, 404);
+    const referral = refData as ReferralRow;
+
+    const to = referral.referred_email?.trim() ?? "";
+    if (!to) return json({ error: "Cette invitation n'a pas d'adresse email" }, 400);
+    if (referral.status !== "pending") return json({ error: "Cette personne est déjà inscrite" }, 409);
+
+    const { data: profData } = await db
+      .from("profiles")
+      .select("name, email, language")
+      .eq("id", referral.referrer_id)
+      .single();
+    const profile = (profData ?? null) as ProfileRow | null;
+
+    // 4. Plafond quotidien par professionnel.
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+    const bucket = `referral_email:${referral.referrer_id}`;
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count } = await admin
+      .from("rate_limit_events")
+      .select("*", { count: "exact", head: true })
+      .eq("bucket_key", bucket)
+      .gte("created_at", since);
+    if ((count ?? 0) >= DAILY_LIMIT) {
+      return json({ error: "Limite quotidienne d'invitations atteinte, réessayez demain" }, 429);
+    }
+
+    // 5. Composition : tout vient de la base, rien du body.
+    const c = profile?.language === "fr" ? COPY.fr : COPY.en;
+    const referrerName = profile?.name?.trim() || "Un professionnel";
+    const url = `${APP_URL}/?signup=1&ref=${encodeURIComponent(referral.referral_code)}`;
+    const html = buildHtml(c, {
+      referredName: referral.referred_name?.trim() ?? "",
+      referrerName,
+      url,
+    });
+
+    const replyTo = profile?.email?.trim();
+    const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: {
-        "Authorization": `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: FROM_EMAIL,
+        from: `${safeDisplayName(referrerName)} via ${safeDisplayName(FROM_NAME)} <${FROM_EMAIL}>`,
         to: [to],
-        subject: `${referrerName || "Un(e) ami(e)"} vous invite à rejoindre Tradie`,
-        html: buildEmailHtml({ referredName, referrerName, referralUrl }),
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        subject: c.subject(referrerName.replace(/[\r\n]/g, " ")),
+        html,
       }),
     });
 
-    const resendData = await resendRes.json();
-
-    if (!resendRes.ok) {
-      console.error("[send-referral-email] Resend error:", resendData);
-      return new Response(
-        JSON.stringify({ error: resendData?.message || "Resend API error" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    if (!res.ok) {
+      const detail = await res.json().catch(() => ({}));
+      const message = (detail as { message?: string }).message ?? `Resend ${res.status}`;
+      console.error("send-referral-email: Resend error:", message);
+      return json({ error: `Envoi impossible : ${message}` }, 502);
     }
 
-    return new Response(
-      JSON.stringify({ success: true, id: resendData?.id, referralCode }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    await admin.from("rate_limit_events").insert({ bucket_key: bucket, action: "send_referral_email" });
+    return json({ success: true }, 200);
   } catch (err) {
-    console.error("[send-referral-email] Unexpected error:", err);
-    return new Response(
-      JSON.stringify({ error: "Unexpected error sending email" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("send-referral-email error:", message);
+    return json({ error: message }, 500);
   }
 });

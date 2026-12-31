@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useTranslation } from "../i18n/index.js";
+import { useTranslation, getLanguage } from "../i18n/index.js";
 import { toast } from "react-hot-toast";
 import { copyToClipboard } from "../lib/clipboard";
 import { T } from "../styles/tokens";
@@ -37,6 +37,15 @@ const INPUT_STYLE = {
   boxSizing: "border-box", 
   fontFamily: "inherit" 
 };
+
+// Lit le message d'erreur renvoyé par une Edge Function (corps JSON { error }), sinon le message du client.
+async function readFunctionError(err) {
+  try {
+    const body = await err?.context?.json?.();
+    if (body?.error) return String(body.error);
+  } catch { /* corps illisible */ }
+  return err?.message || (getLanguage() === "fr" ? "erreur inconnue" : "unknown error");
+}
 
 export default function ReferralsPage({ state, dispatch, profile }) {
   const { t } = useTranslation();
@@ -105,37 +114,33 @@ export default function ReferralsPage({ state, dispatch, profile }) {
       return;
     }
 
-    // 2. Dispatch secure invitation email request via Edge Function
-    let emailSent = false;
+    // 2. Envoi de l'email par la fonction serveur. Elle relit l'invitation en base :
+    //    on ne lui transmet que le code.
+    let emailError = null;
     try {
       const { error: fnError } = await supabase.functions.invoke("send-referral-email", {
-        body: {
-          to: form.email,
-          referredName: form.name,
-          referrerName: profile.name,
-          referralCode: code,
-          referralUrl: referralUrl,
-        },
+        body: { referralCode: code },
       });
-
-      if (fnError) throw fnError;
-      emailSent = true;
-    } catch (emailErr) {
-      console.warn("[referral] Edge function delivery error:", emailErr);
+      if (fnError) emailError = await readFunctionError(fnError);
+    } catch (e) {
+      emailError = e?.message || (getLanguage() === "fr" ? "erreur réseau" : "network error");
     }
 
-    // 3. Update local state & provide fallback if function failed
+    // 3. L'invitation est enregistrée dans tous les cas : on met la liste à jour.
     dispatch({ type: "ADD_REFERRAL", payload: data });
     toast.dismiss(tid);
 
-    if (emailSent) {
+    if (!emailError) {
       toast.success(t("referrals.toast.referralSent", { email: form.email }));
     } else {
-      // Fallback: Trigger client mail protocol if Edge Function fails
-      const subject = encodeURIComponent(`Invitation from ${profile?.name || "a friend"}`);
-      const body = encodeURIComponent(`Hi ${form.name || ""},\n\nUse my referral link to sign up: ${referralUrl}`);
-      window.open(`mailto:${form.email}?subject=${subject}&body=${body}`, "_blank");
-      toast.success("Saved to database! Opening email app to complete delivery...");
+      // Plus d'onglet vide : on dit clairement que l'email n'est pas parti, et pourquoi.
+      console.warn("[referral] send-referral-email:", emailError);
+      toast.error(
+        getLanguage() === "fr"
+          ? `Invitation enregistrée, mais l'email n'a pas pu être envoyé (${emailError}). Vous pouvez partager votre lien à la place.`
+          : `Invitation saved, but the email could not be sent (${emailError}). You can share your link instead.`,
+        { duration: 10000 }
+      );
     }
 
     setForm({ name: "", email: "" });
@@ -244,7 +249,7 @@ export default function ReferralsPage({ state, dispatch, profile }) {
             { 
               key: "email",    
               label: "Email",    
-              onClick: () => window.open(`mailto:?subject=${encodeURIComponent(t("referrals.shareMessages.emailSubject", { name: profile?.name || "Someone" }))}&body=${encodeURIComponent(t("referrals.shareMessages.emailBody", { url: referralUrl }))}`, "_blank") 
+              onClick: () => { window.location.href = `mailto:?subject=${encodeURIComponent(t("referrals.shareMessages.emailSubject", { name: profile?.name || "Someone" }))}&body=${encodeURIComponent(t("referrals.shareMessages.emailBody", { url: referralUrl }))}`; } 
             },
           ].map(b => (
             <Btn key={b.key} variant="ghost" size="sm" onClick={b.onClick}>{b.label}</Btn>
