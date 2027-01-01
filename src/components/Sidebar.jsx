@@ -1,6 +1,6 @@
 // src/components/Sidebar.jsx — Complete sidebar with all nav items
 import { T } from "../styles/tokens";
-import { getVerticalForProfession, getTerms, getProfessionLabel } from "../lib/professions.js";
+import { getTerms, getProfessionLabel } from "../lib/professions.js";
 import { useTranslation } from "../i18n/index.js";
 import { Avatar } from "./UI.jsx";
 
@@ -96,7 +96,7 @@ export default function Sidebar({ page, setPage, profile, onSignOut, pendingBook
           <div style={{ fontSize:20, fontWeight:900, color:T.brand, letterSpacing:-0.5 }}> Vimen</div>
           <div style={{ fontSize:11, color:T.muted, marginTop:2 }}>
             {profile?.trade
-              ? `${getVerticalForProfession(profile.trade).icon} ${getProfessionLabel(profile.trade, t)}`
+              ? getProfessionLabel(profile.trade, t)
               : t("nav.tagline")}
           </div>
         </div>

@@ -6,6 +6,7 @@ export const VERTICALS = {
   trades: {
     id: "trades",
     label: "Trade & construction",
+    icon: "", // texte seul : gardé vide pour que ${v.icon} n'écrive pas « undefined »
     color: { bg: "#FFF0EB", text: "#E8500A" },
     professions: [
       "Electrician", "Plumber", "Builder", "HVAC Engineer", "Decorator",
@@ -42,6 +43,7 @@ export const VERTICALS = {
   beauty: {
     id: "beauty",
     label: "Beauty & wellness",
+    icon: "", // texte seul : gardé vide pour que ${v.icon} n'écrive pas « undefined »
     color: { bg: "#FDF2F8", text: "#BE185D" },
     professions: [
       "Hairdresser", "Nail Technician", "Spa Therapist", "Massage Therapist",
@@ -82,6 +84,7 @@ export const VERTICALS = {
   professional: {
     id: "professional",
     label: "Professional services",
+    icon: "", // texte seul : gardé vide pour que ${v.icon} n'écrive pas « undefined »
     color: { bg: "#EFF6FF", text: "#1D4ED8" },
     professions: [
       "Lawyer", "Notary", "Accountant", "Consultant", "Therapist / Psychologist",
@@ -117,6 +120,7 @@ export const VERTICALS = {
   other: {
     id: "other",
     label: "Other services",
+    icon: "", // texte seul : gardé vide pour que ${v.icon} n'écrive pas « undefined »
     color: { bg: "#F2F0EC", text: "#6B6460" },
     professions: ["Other"],
     terms: {

@@ -458,7 +458,7 @@ export default function SettingsPage({ profile, setProfile, dispatch }) {
                   {Object.values(VERTICALS)
                     .filter(v => v.id !== "other")
                     .map(v => (
-                      <optgroup key={v.id} label={`${v.icon}  ${getVerticalLabel(v, t)}`}>
+                      <optgroup key={v.id} label={getVerticalLabel(v, t)}>
                         {v.professions.map(p => (
                           <option key={p} value={p}>
                             {getProfessionLabel(p, t)}

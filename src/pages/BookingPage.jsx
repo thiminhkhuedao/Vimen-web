@@ -466,7 +466,7 @@ export default function BookingPage({ profile }) {
                   <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5 }}>{profile?.name}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                     <span style={{ background: verticalColor.bg, color: verticalColor.text, borderRadius: 999, padding: "2px 10px", fontSize: 13, fontWeight: 600 }}>
-                      {vertical.icon} {profile?.trade}
+                      {profile?.trade}
                     </span>
                   </div>
                   <div style={{ display: "flex", gap: 12, marginTop: 8, fontSize: 13, color: T.muted }}>
