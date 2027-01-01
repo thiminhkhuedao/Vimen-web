@@ -1,6 +1,7 @@
 // supabase/functions/send-referral-email/index.ts
 //
 // Envoie l'email d'invitation de parrainage via Resend.
+//
 // Déploiement (dépôt web) :
 //   npx supabase functions deploy send-referral-email --project-ref <ref>
 
@@ -61,6 +62,11 @@ async function readJsonWithLimit(req: Request, maxBytes: number): Promise<{ data
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────
+// Protège les caractères spéciaux de LIKE (« _ » est très courant dans une adresse email).
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 function esc(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -202,7 +208,21 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Limite quotidienne d'invitations atteinte, réessayez demain" }, 429);
     }
 
-    // 5. Composition : tout vient de la base, rien du body.
+    // 5. Cette adresse a-t-elle déjà un compte ? Si oui, on n'envoie rien (inutile et
+    //    importun), mais la réponse est identique à un envoi réussi. Chaque appel est compté
+    //    dans la limite quotidienne, même si rien n'est envoyé.
+    await admin.from("rate_limit_events").insert({ bucket_key: bucket, action: "send_referral_email" });
+    const { count: accounts } = await admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .ilike("email", escapeLike(to));
+    if ((accounts ?? 0) > 0) {
+      // Délai comparable à un vrai envoi, pour ne pas trahir la différence par le temps de réponse.
+      await new Promise((resolve) => setTimeout(resolve, 400 + Math.random() * 500));
+      return json({ success: true }, 200);
+    }
+
+    // 6. Composition : tout vient de la base, rien du body.
     const c = profile?.language === "fr" ? COPY.fr : COPY.en;
     const referrerName = profile?.name?.trim() || "Un professionnel";
     const url = `${APP_URL}/?signup=1&ref=${encodeURIComponent(referral.referral_code)}`;
@@ -232,7 +252,6 @@ Deno.serve(async (req: Request) => {
       return json({ error: `Envoi impossible : ${message}` }, 502);
     }
 
-    await admin.from("rate_limit_events").insert({ bucket_key: bucket, action: "send_referral_email" });
     return json({ success: true }, 200);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
