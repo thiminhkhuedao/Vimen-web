@@ -4,7 +4,6 @@ import { toast } from "react-hot-toast";
 import { copyToClipboard } from "../lib/clipboard";
 import { T } from "../styles/tokens";
 import { supabase } from "../lib/supabase";
-import { rewardReferral } from "../lib/referralRewards";
 import {
   PageShell, Card, Btn, Badge, Table, TD,
   Modal, Field, SectionTitle, Empty, MetricCard, Divider,
@@ -70,9 +69,8 @@ export default function ReferralsPage({ state, dispatch, profile }) {
   }, [profile?.id]);
 
   const referrals = state?.referrals ?? [];
-  const rewarded = referrals.filter(r => r.status === "rewarded").length;
+  const signedUp = referrals.filter(r => ["signed_up", "qualified", "rewarded"].includes(r.status)).length;
   const pending = referrals.filter(r => displayStatus(r) === "pending").length;
-  const monthsFree = rewarded * 2;
 
   // Stable personal referral link
   const myCode = `TRD-${(profile?.name || "USER").replace(/\s/g, "").slice(0, 4).toUpperCase()}${profile?.id?.slice(0, 4)?.toUpperCase() || "0000"}`;
@@ -160,25 +158,6 @@ export default function ReferralsPage({ state, dispatch, profile }) {
     setModal(false);
   }
 
-  async function qualify(r) {
-    if (!profile?.id) return;
-    const tid = toast.loading(t("referrals.toast.applyingReward"));
-    const result = await rewardReferral(r.id, profile.id, r.referred_email);
-    toast.dismiss(tid);
-
-    if (result.success) {
-      dispatch({ 
-        type: "UPDATE_REFERRAL", 
-        payload: { ...r, status: "rewarded", rewarded_at: new Date().toISOString() } 
-      });
-      toast.success(t("referrals.toast.rewardSuccess"));
-    } else if (result.reason === "referred_not_found") {
-      toast.error(t("referrals.toast.userNotFound"));
-    } else {
-      toast.error(t("referrals.toast.rewardFailed"));
-    }
-  }
-
   return (
     <PageShell 
       title={t("referrals.title")}
@@ -223,8 +202,7 @@ export default function ReferralsPage({ state, dispatch, profile }) {
 
       {/* Metrics */}
       <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-        <MetricCard label={t("referrals.metrics.successfulReferrals")} value={rewarded} sub={t("referrals.metrics.totalSent", { count: referrals.length })} accent />
-        <MetricCard label={t("referrals.metrics.monthsProEarned")} value={monthsFree} sub={t("referrals.metrics.appliedToAccount")} />
+        <MetricCard label={t("referrals.metrics.successfulReferrals")} value={signedUp} sub={t("referrals.metrics.totalSent", { count: referrals.length })} accent />
         <MetricCard label={t("referrals.metrics.pending")} value={pending} sub={t("referrals.metrics.waitingToSignUp")} />
         <MetricCard label={t("referrals.metrics.yourReferralCode")} value={myCode} sub={t("referrals.metrics.shareThisLink")} />
       </div>
@@ -273,7 +251,7 @@ export default function ReferralsPage({ state, dispatch, profile }) {
       {/* Onboarding Overview */}
       <Card style={{ marginBottom: 16, background: T.surface2, border: "none" }}>
         <SectionTitle>{t("referrals.howItWorks.title")}</SectionTitle>
-        {["1", "2", "3", "4"].map(num => (
+        {["1", "2", "3"].map(num => (
           <div key={num} style={{ display: "flex", gap: 14, padding: "10px 0", borderBottom: `1px solid ${T.border}` }}>
             <div style={{ width: 28, height: 28, borderRadius: "50%", background: T.brand, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, flexShrink: 0 }}>
               {num}
@@ -302,7 +280,6 @@ export default function ReferralsPage({ state, dispatch, profile }) {
             t("referrals.table.headers.email"), 
             t("referrals.table.headers.code"),
             t("referrals.table.headers.status"), 
-            t("referrals.table.headers.reward"), 
             t("referrals.table.headers.sent"),
           ]}>
             {referrals.map(r => (
@@ -315,13 +292,6 @@ export default function ReferralsPage({ state, dispatch, profile }) {
                     <Badge color={STATUS_COLOR[displayStatus(r)] || "gray"}>{t(`referrals.status.${displayStatus(r)}`)}</Badge>
                     <div style={{ fontSize: 11, color: T.muted, marginTop: 4 }}>{t(`referrals.statusDesc.${displayStatus(r)}`)}</div>
                   </div>
-                </TD>
-                <TD style={{ fontWeight: 600, color: r.status === "rewarded" ? T.green : T.muted }}>
-                  {r.status === "rewarded" ? (
-                    t("referrals.table.rewardEarned")
-                  ) : (
-                    "—"
-                  )}
                 </TD>
                 <TD style={{ color: T.muted }}>{fmtDate(r.created_at)}</TD>
               </tr>

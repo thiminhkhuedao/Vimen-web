@@ -1349,7 +1349,7 @@ quotes: {
 },
 
 referrals: {
-  title: "Parrainage & Récompenses",
+  title: "Parrainage",
   referSomeoneBtn: "Parrainer quelqu'un",
 
   toast: {
@@ -1370,7 +1370,7 @@ referrals: {
     intro: "Envoyez une invitation directement dans sa boîte mail. Il recevra un lien personnalisé pour commencer.",
     theirNameLabel: "Son nom (optionnel)",
     theirEmailLabel: "Son adresse e-mail",
-    giftNote: "En le parrainant, vous lui faites gagner du temps sur son administratif — et vous bénéficiez tous les deux d'un accès prioritaire à notre support une fois son compte actif.",
+    giftNote: "En le parrainant, vous lui faites gagner du temps sur son administratif.",
     cancel: "Annuler",
     send: "Envoyer l'invitation",
     namePlaceholder: "ex. Jean Dupont",
@@ -1390,7 +1390,7 @@ referrals: {
 
   linkCard: {
     title: "Partagez votre lien de parrainage",
-    description: "Partagez votre lien personnel avec vos confrères, collègues ou sous-traitants. Vimen est 100% gratuit pour eux comme pour vous — et vous débloquez tous les deux un accès prioritaire au support.",
+    description: "Partagez votre lien personnel avec vos confrères, collègues ou sous-traitants. Vimen est 100% gratuit pour eux comme pour vous.",
     copied: "Copié !",
     copyLink: "Copier le lien",
   },
@@ -1406,8 +1406,8 @@ referrals: {
       desc: "Votre filleul crée un compte Vimen en utilisant votre code ou votre lien.",
     },
     step3: {
-      title: "Ils terminent leur premier chantier",
-      desc: "Dès qu'ils créent et terminent leur première intervention, les deux comptes deviennent éligibles.",
+      title: "Suivez leur inscription",
+      desc: "Dès qu'une personne crée son compte avec l'adresse invitée, son statut passe à « Inscrit » dans votre liste.",
     },
     step4: {
       title: "Support prioritaire débloqué",
@@ -1434,16 +1434,16 @@ referrals: {
   status: {
     pending: "Invitation envoyée",
     signed_up: "Inscrit",
-    qualified: "Éligible",
-    rewarded: "Récompensé",
+    qualified: "Actif",
+    rewarded: "Actif",
     expired: "Expirée",
   },
 
   statusDesc: {
     pending: "Vous verrez « Inscrit » si la personne crée un compte avec cette adresse",
-    signed_up: "Compte créé, en attente du 1er chantier",
-    qualified: "Éligible pour la récompense",
-    rewarded: "Accès prioritaire au support débloqué",
+    signed_up: "Compte créé",
+    qualified: "Compte créé et actif",
+    rewarded: "Compte créé et actif",
     expired: "Sans inscription depuis plus de 30 jours",
   },
   shareMessages: {

@@ -438,7 +438,7 @@ home: {
       desc: "A review request email is sent automatically to your client's registered email address once a job is completed.",
       bullet1: "Automated review request email",
       bullet2: "Boost your Google Maps ranking",
-      bullet3: "Client referral reward tracking",
+      bullet3: "Client referral tracking",
       visual: {
         reviewsLabel: "Average Google Rating",
         reviewsCount: "Based on 128 verified reviews",
@@ -1449,7 +1449,7 @@ quotes: {
 },
 
 referrals: {
-  title: "Referrals & Rewards",
+  title: "Referrals",
   referSomeoneBtn: "Refer someone",
 
   toast: {
@@ -1470,7 +1470,7 @@ referrals: {
     intro: "Send an invitation directly to their inbox. They'll get a personal link to get started.",
     theirNameLabel: "Their Name (optional)",
     theirEmailLabel: "Their Email",
-    giftNote: "By referring them, you're helping them get their admin sorted faster — and you both unlock priority support access once their account is active.",
+    giftNote: "By referring them, you're helping them get their admin sorted faster.",
     cancel: "Cancel",
     send: "Send Invitation",
     namePlaceholder: "e.g., John Smith",
@@ -1490,7 +1490,7 @@ referrals: {
 
   linkCard: {
     title: "Share your referral link",
-    description: "Share your personal link with fellow professionals, colleagues, or subcontractors. Vimen is 100% free for both of you — and you both unlock priority support access.",
+    description: "Share your personal link with fellow professionals, colleagues, or subcontractors. Vimen is 100% free for both of you.",
     copied: "Copied!",
     copyLink: "Copy link",
   },
@@ -1506,8 +1506,8 @@ referrals: {
       desc: "Your referral creates a Vimen account using your code or link.",
     },
     step3: {
-      title: "They complete their first job",
-      desc: "Once they create and complete their first booking, both accounts qualify.",
+      title: "Track their signup",
+      desc: "As soon as someone creates an account with the invited email, their status changes to “Signed up” in your list.",
     },
     step4: {
       title: "Priority support unlocked",
@@ -1534,16 +1534,16 @@ referrals: {
   status: {
     pending: "Invitation sent",
     signed_up: "Signed up",
-    qualified: "Qualified",
-    rewarded: "Rewarded",
+    qualified: "Active",
+    rewarded: "Active",
     expired: "Expired",
   },
 
   statusDesc: {
     pending: "You'll see “Signed up” if they create an account with this email",
-    signed_up: "Account created, awaiting first job",
-    qualified: "Eligible for reward",
-    rewarded: "Priority support unlocked",
+    signed_up: "Account created",
+    qualified: "Account created and active",
+    rewarded: "Account created and active",
     expired: "No signup after more than 30 days",
   },
   shareMessages: {
