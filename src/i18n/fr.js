@@ -1432,17 +1432,19 @@ referrals: {
   },
 
   status: {
-    pending: "En attente",
+    pending: "Invitation envoyée",
     signed_up: "Inscrit",
     qualified: "Éligible",
     rewarded: "Récompensé",
+    expired: "Expirée",
   },
 
   statusDesc: {
-    pending: "En attente d'inscription de l'utilisateur",
+    pending: "Vous verrez « Inscrit » si la personne crée un compte avec cette adresse",
     signed_up: "Compte créé, en attente du 1er chantier",
     qualified: "Éligible pour la récompense",
     rewarded: "Accès prioritaire au support débloqué",
+    expired: "Sans inscription depuis plus de 30 jours",
   },
   shareMessages: {
     whatsapp: "Bonjour ! {{name}} vous invite à essayer Vimen, l'application gratuite pour gérer votre activité professionnelle. Inscrivez-vous ici : {{url}}",

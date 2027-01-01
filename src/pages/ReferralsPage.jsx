@@ -21,10 +21,17 @@ const fmtDate = d => {
 
 const STATUS_COLOR = { 
   pending: "gray", 
+  expired: "gray", 
   signed_up: "blue", 
   qualified: "amber", 
   rewarded: "green" 
 };
+
+// Une invitation sans inscription depuis plus de 30 jours s'affiche « Expirée » (affichage seulement,
+// rien n'est modifié dans la base). Même règle pour tout le monde : elle ne révèle rien sur l'invité.
+const EXPIRY_DAYS = 30;
+const displayStatus = r =>
+  r.status === "pending" && Date.now() - new Date(r.created_at).getTime() > EXPIRY_DAYS * 86400000 ? "expired" : r.status;
 
 const INPUT_STYLE = { 
   width: "100%", 
@@ -64,7 +71,7 @@ export default function ReferralsPage({ state, dispatch, profile }) {
 
   const referrals = state?.referrals ?? [];
   const rewarded = referrals.filter(r => r.status === "rewarded").length;
-  const pending = referrals.filter(r => r.status === "pending").length;
+  const pending = referrals.filter(r => displayStatus(r) === "pending").length;
   const monthsFree = rewarded * 2;
 
   // Stable personal referral link
@@ -131,7 +138,13 @@ export default function ReferralsPage({ state, dispatch, profile }) {
     toast.dismiss(tid);
 
     if (!emailError) {
-      toast.success(t("referrals.toast.referralSent", { email: form.email }));
+      // Message volontairement neutre : le même que l'adresse ait déjà un compte ou non.
+      toast.success(
+        getLanguage() === "fr"
+          ? "Si cette personne n'a pas encore de compte, elle recevra votre invitation par email."
+          : "If this person doesn't have an account yet, they will receive your invitation by email.",
+        { duration: 7000 }
+      );
     } else {
       // Plus d'onglet vide : on dit clairement que l'email n'est pas parti, et pourquoi.
       console.warn("[referral] send-referral-email:", emailError);
@@ -299,8 +312,8 @@ export default function ReferralsPage({ state, dispatch, profile }) {
                 <TD><code style={{ fontSize: 12, background: T.surface2, padding: "2px 8px", borderRadius: 4 }}>{r.referral_code}</code></TD>
                 <TD>
                   <div>
-                    <Badge color={STATUS_COLOR[r.status] || "gray"}>{t(`referrals.status.${r.status}`)}</Badge>
-                    <div style={{ fontSize: 11, color: T.muted, marginTop: 4 }}>{t(`referrals.statusDesc.${r.status}`)}</div>
+                    <Badge color={STATUS_COLOR[displayStatus(r)] || "gray"}>{t(`referrals.status.${displayStatus(r)}`)}</Badge>
+                    <div style={{ fontSize: 11, color: T.muted, marginTop: 4 }}>{t(`referrals.statusDesc.${displayStatus(r)}`)}</div>
                   </div>
                 </TD>
                 <TD style={{ fontWeight: 600, color: r.status === "rewarded" ? T.green : T.muted }}>

@@ -175,7 +175,8 @@ export default {
     tooManyAttempts: "Too many attempts. Please wait a few minutes before trying again.",
     genericRetry: "Something went wrong. Please try again.",
     captchaMissing: "Please complete the verification challenge."
-  }
+  },
+    feature3: "Online payments coming soon"
   },
 
   // ── Reviews ──────────────────────────────────────────
@@ -1287,6 +1288,14 @@ payments: {
     syncFailedAction: "Please try again in a moment",
   },
   comingSoon: "Coming soon",
+  pendingVolume: "Pending",
+  pendingCount: "{{count}} pending",
+  connecting: "Connecting",
+  errorWhat: "Couldn't connect to Stripe",
+  errorWhy: "The connection request failed or has expired.",
+  errorAction: "Check your connection and try again. If the problem persists, contact support.",
+  copiedToast: "Copied",
+  copyFailedToast: "Couldn't copy",
 },
 
 quotes: {
@@ -1523,17 +1532,19 @@ referrals: {
   },
 
   status: {
-    pending: "Pending",
+    pending: "Invitation sent",
     signed_up: "Signed up",
     qualified: "Qualified",
     rewarded: "Rewarded",
+    expired: "Expired",
   },
 
   statusDesc: {
-    pending: "Waiting for user to sign up",
+    pending: "You'll see “Signed up” if they create an account with this email",
     signed_up: "Account created, awaiting first job",
     qualified: "Eligible for reward",
     rewarded: "Priority support unlocked",
+    expired: "No signup after more than 30 days",
   },
   shareMessages: {
     whatsapp: "Hey! {{name}} is inviting you to try Vimen, the free app for running your business. Sign up here: {{url}}",
