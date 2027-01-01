@@ -262,7 +262,7 @@ export default function ReferralsPage({ state, dispatch, profile }) {
             { 
               key: "email",    
               label: "Email",    
-              onClick: () => { window.location.href = `mailto:?subject=${encodeURIComponent(t("referrals.shareMessages.emailSubject", { name: profile?.name || "Someone" }))}&body=${encodeURIComponent(t("referrals.shareMessages.emailBody", { url: referralUrl }))}`; } 
+              onClick: () => setModal(true) 
             },
           ].map(b => (
             <Btn key={b.key} variant="ghost" size="sm" onClick={b.onClick}>{b.label}</Btn>
