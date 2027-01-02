@@ -1,4 +1,13 @@
 // scripts/prerender-legal.mjs
+//
+// Après « vite build » : écrit une version STATIQUE (lisible sans JavaScript) des pages légales dans dist/.
+//   dist/privacy/index.html, dist/terms/index.html, dist/mentions-legales/index.html
+// Pourquoi : le site est une application React ; les robots de vérification de Google ne l'exécutent pas toujours
+// et voyaient une page vide (« contenu insuffisant »). Le texte vient des MÊMES fichiers que les pages React
+// (src/pages/*Page.jsx + src/lib/legal.js) : il n'y a rien à tenir à jour en double.
+// React remplace ce contenu dès que l'application se charge.
+//
+// Usage (package.json) :  "build": "vite build && node scripts/prerender-legal.mjs"
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -53,7 +62,7 @@ for (const { route, file } of PAGES) {
   try {
     if (!ROOT_RE.test(template)) throw new Error('<div id="root"> introuvable dans dist/index.html');
     const CONTENT = loadContent(file);
-    const body = `<main style="${STYLE}"><div style="max-width:760px;margin:0 auto">
+    const body = `<main data-static><div style="max-width:760px;margin:0 auto">
 <p><a href="/" style="color:#FFB27A">Vimen</a></p>
 ${section(CONTENT.en, "en")}
 <hr style="border:0;border-top:1px solid #4a3128;margin:40px 0">
@@ -77,5 +86,5 @@ ${section(CONTENT.fr, "fr")}
     console.warn(`⚠ /${route} : page statique NON générée (${err.message}). Le site reste en ligne, mais cette page n'est pas lisible sans JavaScript.`);
   }
 }
-
+// On ne fait volontairement PAS échouer le déploiement : ces pages statiques sont un plus pour les robots, pas une condition du site.
 if (failed) console.warn(`⚠ ${failed} page(s) statique(s) manquante(s) — voir les messages ci-dessus.`);

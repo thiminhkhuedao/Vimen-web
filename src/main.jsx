@@ -24,6 +24,9 @@ Sentry.init({
   enabled: import.meta.env.PROD, // rien envoyé en dev local
 });
 
+// /sso-callback : fond gris clair, rien d'autre (même couleur que le tableau de bord) pendant que Clerk termine la connexion.
+const CallbackLoading = () => <div style={{ minHeight: "100vh", background: "#F5F4F1" }} />;
+
 async function bootstrap() {
   // En parallèle (au lieu d'attendre chaque import l'un après l'autre) :
   // le navigateur télécharge App et Clerk en même temps → page affichée plus tôt.
@@ -50,7 +53,7 @@ async function bootstrap() {
             <Route path="/b/:slug" element={<PublicBookingPage />} />
             <Route path="/quote/:token" element={<PublicQuotePage />} />
             {AuthenticateWithRedirectCallback && (
-              <Route path="/sso-callback" element={<AuthenticateWithRedirectCallback />} />
+              <Route path="/sso-callback" element={<><AuthenticateWithRedirectCallback /><CallbackLoading /></>} />
             )}
             <Route path="*" element={<App useClerk={!!CLERK_KEY} />} />
           </Routes>

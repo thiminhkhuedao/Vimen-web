@@ -56,11 +56,25 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <script>
+    /* Utilisateur déjà connu ou connexion Google en cours : on ne montre pas le texte statique prévu pour les robots
+       (il apparaissait une fraction de seconde au retour de Google). Les visiteurs et les robots le voient toujours. */
+    try {
+      if (sessionStorage.getItem("vimen_oauth_pending") === "1" || localStorage.getItem("vimen_was_signed_in") === "1") {
+        document.documentElement.setAttribute("data-known", "1");
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    /* Texte de présentation pour les robots et les lecteurs d'écran : dans la page, mais JAMAIS affiché à l'écran. */
+    main[data-static]{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}
+    html[data-known], html[data-known] body{background:#F5F4F1}
+  </style>
 </head>
 <body>
 <div id="root">
   <!-- Contenu lisible SANS JavaScript (robots de Google, aperçus de liens). React le remplace dès que l'application se charge. -->
-  <main style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#1B0E09;color:#F5EDE6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 24px;line-height:1.55;text-align:center">
+  <main data-static>
     <div style="max-width:620px">
       <h1 style="font-size:40px;margin:0 0 12px;color:#fff;letter-spacing:-0.5px">Vimen</h1>
       <p style="margin:0 0 8px;font-size:17px">Vimen is a free app for independent service professionals: send quotes and invoices, take online bookings and manage your clients.</p>
